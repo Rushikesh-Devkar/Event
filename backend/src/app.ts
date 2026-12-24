@@ -37,9 +37,8 @@ app.use('/api/v1/events/:eventId', entries);
 // Serve React Frontend in Production
 if (env.NODE_ENV === 'production') {
   const frontendDist = path.resolve(
-    process.cwd(),
-    'frontend',
-    'dist'
+    __dirname,
+    '../../frontend/dist'
   );
 
   app.use(express.static(frontendDist));
@@ -49,7 +48,6 @@ if (env.NODE_ENV === 'production') {
     res.sendFile(path.join(frontendDist, 'index.html'));
   });
 }
-
 // Error Handler
 const onError: ErrorRequestHandler = (
   err,
