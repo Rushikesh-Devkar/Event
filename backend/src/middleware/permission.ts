@@ -25,6 +25,7 @@ export const requirePermission = (permission: string): RequestHandler => async (
   const userId: string = res.locals.userId;
   const role: Role | undefined = event.ownerId.toString() === userId
     ? 'owner'
+    : event.scope === 'personal' ? undefined
     : (await EventMember.findOne({ eventId, userId, active: true }))?.role;
   if (!role) throw notFound;
   const allowed = PERMISSIONS[role];

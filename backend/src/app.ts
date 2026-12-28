@@ -8,6 +8,7 @@ import { ZodError } from 'zod';
 import { env } from './config/env';
 import auth from './routes/auth';
 import entries from './routes/entries';
+import admin from './routes/admin';
 import events from './routes/events';
 import { AppError } from './utils/http';
 
@@ -31,6 +32,7 @@ app.get('/api/v1/health', (_req, res) => {
 
 // API Routes
 app.use('/api/v1/auth', auth);
+app.use('/api/v1', admin);
 app.use('/api/v1/events', events);
 app.use('/api/v1/events/:eventId', entries);
 

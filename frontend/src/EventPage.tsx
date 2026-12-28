@@ -2,6 +2,7 @@ import { FormEvent, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { api } from './api';
+import { Ledger, Overview, Vendors } from './Money';
 type Entry = { _id: string; kind: 'income' | 'expense'; party: string; phone?: string; category?: string; amount: number; payments: { amount: number; mode: string; date: string }[]; receiptNo?: number; cancelReason?: string };
 const paidOf = (e: Entry) => e.payments.reduce((n, p) => n + p.amount, 0);
 const paise = (v: string) => /^\d{1,10}(\.\d{1,2})?$/.test(v || '0') ? Math.round(Number(v || 0) * 100) : NaN;
@@ -21,6 +22,7 @@ export default function EventPage() {
   const [key, setKey] = useState(() => crypto.randomUUID());
   const [receipt, setReceipt] = useState<Entry>();
   const [busy, setBusy] = useState(false);
+  const [color, setColor] = useState('#0f8b8d');
 
   const role: string = event?.myRole ?? '';
   const manager = ['owner', 'admin'].includes(role);
@@ -70,7 +72,8 @@ export default function EventPage() {
   if (!event) return <p>{error ? t(`errors.${error}`, t('errors.UNKNOWN')) : t('loading')}</p>;
   if (receipt) return (
     <div>
-      <article className="panel mx-auto max-w-md border-t-8 border-t-spine">
+      <div className="mb-3 flex justify-center gap-2 print:hidden">{['#0f8b8d', '#c2410c', '#1d4ed8', '#6d28d9', '#15803d'].map(c => <button key={c} aria-label={c} onClick={() => setColor(c)} className="size-8 rounded-full" style={{ background: c }} />)}</div>
+      <article className="panel mx-auto max-w-md border-t-8" style={{ borderTopColor: color }}>
         <h1 className="text-2xl font-bold">{event.name}</h1>
         <p>{t('receipt')} #{receipt.receiptNo}</p>
         <p className="mt-3 text-lg">{receipt.party}</p>
@@ -85,18 +88,17 @@ export default function EventPage() {
     </div>
   );
   const closed = ['completed', 'archived'].includes(event.status);
-  const tabs = ['overview', ...(!['volunteer', 'viewer'].includes(role) ? ['income'] : []), ...(data.summary ? ['expense'] : []), ...(manager ? ['team'] : [])];
+  const tabs = ['overview', ...(!['volunteer', 'viewer'].includes(role) ? ['income'] : []), ...(data.summary ? ['expense', 'ledger', 'vendors'] : []), ...(manager && event.scope !== 'personal' ? ['team'] : [])];
   return (
     <div className="space-y-4">
       <div className="rounded-2xl bg-ink p-5 text-white"><Link to="/" className="text-haldi">{t('back')}</Link><h1 className="text-2xl font-bold">{event.name}</h1><p>{t(`status.${event.status}`)}</p></div>
       <nav className="flex gap-2 overflow-x-auto">{tabs.map(x => <button key={x} onClick={() => { setTab(x); setError(''); }} className={`rounded-full px-4 py-2 ${tab === x ? 'bg-accent text-white' : 'bg-white'}`}>{t(x)}</button>)}</nav>
       {error && <p role="alert" className="text-red-700">{t(`errors.${error}`, t('errors.UNKNOWN'))}</p>}
 
+      {tab === 'ledger' && data.summary && <Ledger entries={data.entries} summary={data.summary} />}
+      {tab === 'vendors' && data.summary && <Vendors entries={data.entries} />}
       {tab === 'overview' && <>
-        {data.summary && <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
-          {[['balance', 'balance'], ['income', 'income'], ['expense', 'expense'], ['receivable', 'receivable'], ['payable', 'payable'], ['opening', 'openingLabel']].map(([k, label]) =>
-            <div key={k} className="panel"><p className="text-slate-600">{t(label)}</p><p className="text-xl font-bold">{money(data.summary![k])}</p></div>)}
-        </div>}
+        {data.summary && <Overview entries={data.entries} summary={data.summary} target={event.target} />}
         <div className="flex gap-3">
           {data.summary && <button className="btn" onClick={exportCsv}>{t('export')}</button>}
           {role === 'owner' && !closed && <button className="text-red-700" onClick={() => confirm(t('closeAsk')) && run(() => api(`${base}/close`, 'POST'))}>{t('close')}</button>}
@@ -129,6 +131,8 @@ export default function EventPage() {
           {input('email', 'email')}<label>{t('role')}<select name="role" defaultValue="collector">{ROLES.map(r => <option key={r} value={r}>{t(`role_.${r}`)}</option>)}</select></label>
           <button className="btn self-end" disabled={busy}>{t('add')}</button>
         </form>
+        <div className="panel overflow-x-auto"><table className="w-full text-center"><thead><tr><th className="text-left">{t('role')}</th><th>{t('income')}</th><th>{t('expense')}</th><th>{t('team')}</th></tr></thead>
+          <tbody>{ROLES.map(r => <tr key={r} className="border-t border-slate-100"><td className="py-1 text-left">{t(`role_.${r}`)}</td>{[['admin','treasurer','accountant','collector'], ['admin','treasurer','accountant'], ['admin']].map((ok, i) => <td key={i}>{ok.includes(r) ? '✅' : '—'}</td>)}</tr>)}</tbody></table></div>
         {members.map(m => <p key={m._id} className="panel">{m.userId?.name} ({m.userId?.email}), {t(`role_.${m.role}`)}</p>)}
       </>}
     </div>

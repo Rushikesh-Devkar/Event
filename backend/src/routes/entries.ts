@@ -83,6 +83,7 @@ router.get('/members', requirePermission('member:manage'), async (_req, res) => 
 });
 router.post('/members', requirePermission('member:manage'), async (req, res) => {
   const b = z.object({ email: z.string().trim().toLowerCase().email(), role: z.enum(ROLES).exclude(['owner']) }).parse(req.body);
+  if (res.locals.event.scope === 'personal') throw new AppError(403, 'FORBIDDEN', 'Personal events cannot have members');
   const user = await User.findOne({ email: b.email });
   if (!user) throw new AppError(404, 'NO_USER', 'This person has not registered yet');
   const eventId = res.locals.event._id;

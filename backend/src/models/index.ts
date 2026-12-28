@@ -7,6 +7,8 @@ export const User = model('User', new Schema({
   name: { type: String, required: true, trim: true },
   email: { type: String, required: true, unique: true, lowercase: true, trim: true },
   mobile: String,
+  active: { type: Boolean, default: true },
+  isAdmin: { type: Boolean, default: false },
   language: { type: String, enum: ['mr', 'en', 'hi'], default: 'mr' },
   passwordHash: { type: String, required: true, select: false },
   termsAcceptedAt: { type: Date, required: true },
@@ -26,11 +28,13 @@ export const Event = model('Event', new Schema({
   name: { type: String, required: true, trim: true },
   category: { type: String, enum: CATEGORIES, required: true },
   description: String,
+  scope: { type: String, enum: ['personal', 'community'], default: 'community' },
   startDate: Date,
   endDate: Date,
   venue: String,
   openingBalance: money,
   budget: money,
+  target: money,
   status: { type: String, enum: ['draft','upcoming','active','closing','completed','archived'], default: 'draft' },
 }, { timestamps: true }));
 

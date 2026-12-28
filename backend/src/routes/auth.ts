@@ -4,6 +4,7 @@ import rateLimit from 'express-rate-limit';
 import { z } from 'zod';
 import { env } from '../config/env';
 import { User } from '../models';
+import { Activity } from '../models/admin';
 import { consumeRefresh, issueTokens } from '../services/auth';
 import { requireAuth } from '../middleware/auth';
 import { AppError } from '../utils/http';
@@ -31,6 +32,7 @@ async function signIn(res: Response, userId: string, status = 200) {
 router.post('/register', limiter, async (req, res) => {
   const { password: pw, acceptTerms, ...data } = register.parse(req.body);
   const user = await User.create({ ...data, passwordHash: await bcrypt.hash(pw, 12), termsAcceptedAt: new Date() });
+  await Activity.create({ userId: user._id, action: 'login' });
   await signIn(res, user.id, 201);
 });
 router.post('/login', limiter, async (req, res) => {
@@ -38,6 +40,8 @@ router.post('/login', limiter, async (req, res) => {
   const user = await User.findOne({ email: body.email }).select('+passwordHash');
   const ok = await bcrypt.compare(body.password, user?.passwordHash ?? DUMMY);
   if (!user || !ok) throw new AppError(401, 'BAD_CREDENTIALS', 'Wrong email or password');
+  if (user.active === false) throw new AppError(403, 'INACTIVE', 'Account is deactivated');
+  await Activity.create({ userId: user._id, action: 'login' });
   await signIn(res, user.id);
 });
 router.post('/refresh', async (req, res) => {

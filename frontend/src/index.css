@@ -1,5 +1,5 @@
 @import "tailwindcss";
-@theme { --font-sans: 'Mukta', 'Noto Sans Devanagari', sans-serif; --color-ink: #14213d; --color-accent: #0f766e; --color-spine: #a4262c; --color-haldi: #f6b73c; }
+@theme { --font-sans: 'Mukta', 'Noto Sans Devanagari', sans-serif; --color-ink: #20262e; --color-accent: #0f8b8d; --color-spine: #a4262c; --color-haldi: #f6b73c; }
 @layer base {
   body { @apply bg-slate-50 text-ink; }
   input, select { @apply w-full rounded-md border border-slate-300 bg-white px-3 py-2; }

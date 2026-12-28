@@ -7,6 +7,7 @@ export default function AuthPage({ isRegister, onDone }: { isRegister?: boolean;
   const { t, i18n } = useTranslation();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [show, setShow] = useState(false);
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const f = Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>;
@@ -23,10 +24,12 @@ export default function AuthPage({ isRegister, onDone }: { isRegister?: boolean;
     } catch (err: any) { setError(err.code ?? 'UNKNOWN'); setBusy(false); }
   }
   const field = (name: string, type = 'text') => (
-    <label className="block">{t(name)}<input name={name} type={type} /></label>
+    <label className="block">{t(name)}<span className="flex gap-2"><input name={name} type={type === 'password' && show ? 'text' : type} />{name === 'password' && <button type="button" aria-pressed={show} aria-label={t('password')} onClick={() => setShow(!show)}>👁</button>}</span></label>
   );
   return (
-    <form noValidate onSubmit={submit} className="panel mx-auto mt-8 max-w-md space-y-4 !rounded-2xl border-t-8 border-t-spine shadow-lg">
+    <div className="grid overflow-hidden rounded-2xl shadow-lg md:grid-cols-2">
+    <aside className="space-y-4 bg-ink p-8 text-white"><h2 className="text-3xl font-bold">{t('hero')}</h2><p className="text-slate-300">{t('heroText')}</p>{[1, 3, 4].map(n => <p key={n}>✅ {t(`feature${n}`)}</p>)}</aside>
+    <form noValidate onSubmit={submit} className="space-y-4 bg-white p-8">
       <h1 className="text-xl font-bold">{t('tagline')}</h1>
       {isRegister && field('name')}
       {field('email', 'email')}
@@ -37,5 +40,6 @@ export default function AuthPage({ isRegister, onDone }: { isRegister?: boolean;
       <button className="btn w-full" disabled={busy}>{t(isRegister ? 'register' : 'login')}</button>
       <Link className="block text-center text-accent" to={isRegister ? '/login' : '/register'}>{t(isRegister ? 'login' : 'register')}</Link>
     </form>
+    </div>
   );
 }

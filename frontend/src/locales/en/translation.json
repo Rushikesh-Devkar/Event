@@ -60,7 +60,8 @@
   "CLOSED": "Event is closed",
   "OVERPAID": "More than the pending amount",
   "NO_USER": "This person must register first",
-  "NOT_FOUND": "Not found"
+  "NOT_FOUND": "Not found",
+  "INACTIVE": "Your account is deactivated"
  },
  "eventsHelp": "Keep a separate khata for every event",
  "hero": "Collections, expenses and accounts in one khata",
@@ -132,5 +133,15 @@
  "feature3": "Receipts: print, PDF and WhatsApp",
  "feature4": "Team access by role",
  "feature5": "CSV download",
- "feature6": "Marathi, Hindi and English"
+ "feature6": "Marathi, Hindi and English",
+ "today": "Collected today",
+ "target": "Collection target",
+ "targetInput": "Collection target (₹)",
+ "week": "Last 7 days",
+ "ledger": "Ledger",
+ "vendors": "Vendors",
+ "openEvent": "Open event",
+ "scope": "Who is it for",
+ "personal": "Personal (only me)",
+ "community": "Community (team)"
 }
