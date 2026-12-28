@@ -23,7 +23,7 @@ router.use('/admin', requireAuth, (_req, res, next) => next(res.locals.isAdmin ?
 // Admin sees accounts and usage, never amounts or donor details.
 router.get('/admin/overview', async (_req, res) => {
   const [users, events, usage, made, entered, activity, logins] = await Promise.all([
-    User.find().sort({ createdAt: -1 }).lean(),
+    User.find().select('name email active isAdmin createdAt').sort({ createdAt: -1 }).lean(),
     Event.find().select('name category scope status ownerId createdAt').populate('ownerId', 'name email').sort({ createdAt: -1 }).lean(),
     Usage.find({ day: { $gte: today(6) } }).lean(),
     Event.aggregate([{ $group: { _id: '$ownerId', n: { $sum: 1 } } }]),
@@ -33,10 +33,22 @@ router.get('/admin/overview', async (_req, res) => {
   ]);
   const by = (list: any[]) => new Map(list.map(x => [String(x._id), x]));
   const m = by(made), e = by(entered), l = by(logins);
-  res.json({ success: true, data: { events, activity, users: users.map(u => {
+  const admins = new Set(users.filter(u => u.isAdmin).map(u => String(u._id)));
+  const dailyActive = new Map<string, Set<string>>();
+  usage.forEach(item => {
+    if (!item.day || item.minutes <= 0 || admins.has(String(item.userId))) return;
+    const active = dailyActive.get(item.day) ?? new Set<string>();
+    active.add(String(item.userId));
+    dailyActive.set(item.day, active);
+  });
+  const activeUsersByDay = Array.from({ length: 7 }, (_, index) => {
+    const day = today(6 - index);
+    return { day, activeUsers: dailyActive.get(day)?.size ?? 0 };
+  });
+  res.json({ success: true, data: { events, activity, activeUsersByDay, users: users.map(u => {
     const id = String(u._id), mine = usage.filter(x => String(x.userId) === id);
     return { _id: id, name: u.name, email: u.email, active: u.active !== false, isAdmin: !!u.isAdmin, lastLogin: l.get(id)?.at,
-      today: mine.find(x => x.day === today())?.minutes ?? 0, week: mine.reduce((n, x) => n + x.minutes, 0),
+      createdAt: u.createdAt, today: mine.find(x => x.day === today())?.minutes ?? 0, week: mine.reduce((n, x) => n + x.minutes, 0),
       events: m.get(id)?.n ?? 0, entries: e.get(id)?.n ?? 0, cancelled: e.get(id)?.cancelled ?? 0 };
   }) } });
 });

@@ -1,6 +1,6 @@
-import { StrictMode, useEffect, useState } from 'react';
+import { lazy, StrictMode, Suspense, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { BrowserRouter, Link, NavLink, Navigate, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Link, NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import i18n from './i18n';
 import './index.css';
@@ -10,12 +10,13 @@ import Landing from './Landing';
 import AuthPage from './AuthPage';
 import EventPage from './EventPage';
 import Dashboard from './Dashboard';
-import Admin from './Admin';
 import Events from './Events';
+
+const Admin = lazy(() => import('./Admin'));
 
 function App() {
   const { t } = useTranslation();
-  const [user, setUser] = useState<{ name: string; language: string; isAdmin?: boolean } | null>();
+  const [user, setUser] = useState<{ name: string; email: string; language: string; isAdmin?: boolean } | null>();
   const load = async () => { const u = await api('/auth/me'); await i18n.changeLanguage(u.language); setUser(u); };
   useEffect(() => { refresh().then(ok => ok ? load() : setUser(null)).catch(() => setUser(null)); }, []);
   useEffect(() => {
@@ -28,15 +29,33 @@ function App() {
     await i18n.changeLanguage(language);
     if (user) await api('/auth/me', 'PATCH', { language }).catch(() => alert(t('errors.UNKNOWN')));
   };
+  const logout = async () => { await api('/auth/logout', 'POST'); setUser(null); };
   if (user === undefined) return <p className="p-6">{t('loading')}</p>;
   return (
     <BrowserRouter>
+      <AppContent user={user} changeLanguage={changeLanguage} onLogout={logout} onAuthDone={load} />
+    </BrowserRouter>
+  );
+}
+
+function AppContent({ user, changeLanguage, onLogout, onAuthDone }: {
+  user: { name: string; email: string; language: string; isAdmin?: boolean } | null;
+  changeLanguage: (language: string) => Promise<void>;
+  onLogout: () => Promise<void>;
+  onAuthDone: () => Promise<void>;
+}) {
+  const { t } = useTranslation();
+  const location = useLocation();
+  if (location.pathname.startsWith('/admin')) {
+    return user?.isAdmin ? <Suspense fallback={<p className="p-6 text-sm text-slate-500">{t('admin.adminConsole')}…</p>}><Admin onLogout={onLogout} onLanguageChange={changeLanguage} user={user} /></Suspense> : <Navigate to="/" replace />;
+  }
+  return (
       <div className={user ? 'min-h-screen md:flex' : 'min-h-screen'}>
         {user && <aside className="flex items-center gap-2 overflow-x-auto bg-gradient-to-b from-ink to-slate-900 p-3 text-slate-300 md:sticky md:top-0 md:h-screen md:w-60 md:shrink-0 md:flex-col md:items-stretch print:hidden">
           <Link to="/" className="mr-2 flex items-center gap-2 text-white md:mb-6"><span className="flex size-10 items-center justify-center rounded-xl bg-accent text-xl">📒</span><strong className="hidden text-lg md:inline">EventKhata</strong></Link>
           {[['/overview', '📊', t('overview')], ['/', '📅', t('myEvents')], ...(user.isAdmin ? [['/admin', '🛡️', 'Admin']] : [])].map(([to, icon, label]) =>
             <NavLink key={to} to={to} end className={({ isActive }) => `flex shrink-0 items-center gap-3 rounded-xl px-3 py-2 ${isActive ? 'bg-accent font-medium text-white shadow-lg' : 'hover:bg-white/10'}`}><span className="flex size-8 items-center justify-center rounded-lg bg-white/10">{icon}</span>{label}</NavLink>)}
-          <button className="shrink-0 rounded-xl border border-white/20 px-3 py-2 md:mt-auto" onClick={async () => { await api('/auth/logout', 'POST'); setUser(null); }}>⎋ {t('logout')}</button>
+          <button className="shrink-0 rounded-xl border border-white/20 px-3 py-2 md:mt-auto" onClick={onLogout}>⎋ {t('logout')}</button>
         </aside>}
         <div className="min-w-0 flex-1">
           <header className="sticky top-0 z-10 flex flex-wrap items-center justify-end gap-3 border-b border-slate-200 bg-white px-4 py-3 shadow-sm print:hidden">
@@ -49,18 +68,16 @@ function App() {
           <main className="mx-auto w-full max-w-5xl p-4">
         <Routes>
           <Route path="/" element={user ? <Events /> : <Landing />} />
-          <Route path="/admin" element={user?.isAdmin ? <Admin /> : <Navigate to="/" />} />
           <Route path="/overview" element={user ? <Dashboard /> : <Navigate to="/login" />} />
           <Route path="/events/:id" element={user ? <EventPage /> : <Navigate to="/login" />} />
           <Route path="/types/:key" element={<TypePage loggedIn={!!user} />} />
-          <Route path="/login" element={user ? <Navigate to={user.isAdmin ? '/admin' : '/'} /> : <AuthPage key="login" onDone={load} />} />
-          <Route path="/register" element={user ? <Navigate to="/" /> : <AuthPage key="register" isRegister onDone={load} />} />
+          <Route path="/login" element={user ? <Navigate to={user.isAdmin ? '/admin' : '/'} /> : <AuthPage key="login" onDone={onAuthDone} />} />
+          <Route path="/register" element={user ? <Navigate to="/" /> : <AuthPage key="register" isRegister onDone={onAuthDone} />} />
           <Route path="*" element={<Navigate to="/" />} />
         </Routes>
           </main>
         </div>
       </div>
-    </BrowserRouter>
   );
 }
 createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>);
