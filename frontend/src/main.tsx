@@ -56,7 +56,7 @@ function AppContent({ user, changeLanguage, onLogout, onAuthDone }: {
       <div className={user ? 'min-h-screen md:flex' : 'min-h-screen'}>
         {user && <aside className="hidden bg-gradient-to-b from-ink to-slate-900 p-3 text-slate-300 md:sticky md:top-0 md:flex md:h-screen md:w-60 md:shrink-0 md:flex-col md:items-stretch print:hidden">
           <Link to="/" className="mr-2 flex items-center text-white md:mb-6" aria-label="EventKhata"><img src="/eventkhata-logo.svg" alt="EventKhata" className="h-11 w-auto max-w-[190px] rounded-lg bg-white p-1" /></Link>
-          {[['/overview', '📊', t('overview')], ['/', '📅', t('myEvents')], ...(user.isAdmin ? [['/admin', '🛡️', 'Admin']] : [])].map(([to, icon, label]) =>
+          {[['/overview', '📊', t('overview')], ['/my-events', '📅', t('myEvents')], ...(user.isAdmin ? [['/admin', '🛡️', 'Admin']] : [])].map(([to, icon, label]) =>
             <NavLink key={to} to={to} end className={({ isActive }) => `flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 ${isActive ? 'bg-accent font-medium text-white shadow-lg' : 'hover:bg-white/10'}`}><span className="flex size-8 items-center justify-center rounded-lg bg-white/10">{icon}</span>{label}</NavLink>)}
           <button className="mt-auto min-h-11 rounded-xl border border-white/20 px-3 py-2" onClick={onLogout}>⎋ {t('logout')}</button>
         </aside>}
@@ -85,7 +85,7 @@ function AppContent({ user, changeLanguage, onLogout, onAuthDone }: {
             <nav className="flex flex-col gap-1" aria-label={t('landing.footerNavigation')}>
               {user ? <>
                 <NavLink to="/overview" end onClick={() => setMobileNavOpen(false)} className={({ isActive }) => `min-h-11 rounded-lg px-3 py-2 ${isActive ? 'bg-accent font-medium text-white' : 'hover:bg-white/10'}`}>{t('overview')}</NavLink>
-                <NavLink to="/" end onClick={() => setMobileNavOpen(false)} className={({ isActive }) => `min-h-11 rounded-lg px-3 py-2 ${isActive ? 'bg-accent font-medium text-white' : 'hover:bg-white/10'}`}>{t('myEvents')}</NavLink>
+                <NavLink to="/my-events" end onClick={() => setMobileNavOpen(false)} className={({ isActive }) => `min-h-11 rounded-lg px-3 py-2 ${isActive ? 'bg-accent font-medium text-white' : 'hover:bg-white/10'}`}>{t('myEvents')}</NavLink>
                 {user.isAdmin && <NavLink to="/admin" onClick={() => setMobileNavOpen(false)} className="min-h-11 rounded-lg px-3 py-2 hover:bg-white/10">Admin</NavLink>}
                 <button className="mt-auto min-h-11 rounded-lg border border-white/20 px-3 py-2 text-left" onClick={() => { setMobileNavOpen(false); void onLogout(); }}>⎋ {t('logout')}</button>
               </> : <>
@@ -99,7 +99,8 @@ function AppContent({ user, changeLanguage, onLogout, onAuthDone }: {
           </aside>
           <main className={['/login', '/register'].includes(location.pathname) ? 'w-full' : location.pathname === '/' ? 'w-full p-4' : 'mx-auto w-full max-w-5xl p-4'}>
         <Routes>
-          <Route path="/" element={user ? <Events /> : <Landing />} />
+          <Route path="/" element={<Landing loggedIn={!!user} />} />
+          <Route path="/my-events" element={user ? <Events /> : <Navigate to="/login" />} />
           <Route path="/overview" element={user ? <Dashboard /> : <Navigate to="/login" />} />
           <Route path="/events/:id" element={user ? <EventPage /> : <Navigate to="/login" />} />
           <Route path="/types/:key" element={<TypePage loggedIn={!!user} />} />

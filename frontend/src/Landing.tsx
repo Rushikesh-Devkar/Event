@@ -70,7 +70,7 @@ export default function Landing({ loggedIn = false }: { loggedIn?: boolean }) {
         <div className="rounded-2xl bg-[linear-gradient(135deg,#202c4a,#242f4e)] px-6 py-12 text-center text-white shadow-lg md:py-14">
           <h2 className="mx-auto max-w-4xl text-2xl font-bold leading-tight md:text-4xl">{t('landing.ctaHeading')}</h2>
           <p className="mt-4 text-sm text-slate-300 md:text-base">{t('landing.ctaText')}</p>
-          <Link to={loggedIn ? '/' : '/register'} className="mt-7 inline-flex rounded-xl bg-accent px-6 py-3.5 font-semibold text-white transition hover:bg-teal-600">{t('landing.ctaButton')} <span className="ml-2" aria-hidden="true">→</span></Link>
+          <Link to={loggedIn ? '/my-events' : '/register'} className="mt-7 inline-flex rounded-xl bg-accent px-6 py-3.5 font-semibold text-white transition hover:bg-teal-600">{t('landing.ctaButton')} <span className="ml-2" aria-hidden="true">→</span></Link>
         </div>
       </section>
 
