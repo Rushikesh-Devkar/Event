@@ -67,24 +67,18 @@ export default function Landing({ loggedIn = false }: { loggedIn?: boolean }) {
       </section>
 
       <section className="px-6 pb-12 md:px-10 lg:px-16">
-        <div className="rounded-2xl bg-[linear-gradient(135deg,#202c4a,#242f4e)] px-6 py-12 text-center text-white shadow-lg md:py-14">
+        <div className="rounded-2xl bg-[linear-gradient(135deg,#20272e,#20272e)] px-6 py-12 text-center text-white shadow-lg md:py-14">
           <h2 className="mx-auto max-w-4xl text-2xl font-bold leading-tight md:text-4xl">{t('landing.ctaHeading')}</h2>
           <p className="mt-4 text-sm text-slate-300 md:text-base">{t('landing.ctaText')}</p>
           <Link to={loggedIn ? '/my-events' : '/register'} className="mt-7 inline-flex rounded-xl bg-accent px-6 py-3.5 font-semibold text-white transition hover:bg-teal-600">{t('landing.ctaButton')} <span className="ml-2" aria-hidden="true">→</span></Link>
         </div>
       </section>
 
-      <footer className="flex flex-col items-center gap-6 bg-[linear-gradient(135deg,#263a59,#202c4a)] px-6 py-8 text-center text-slate-300 md:flex-row md:items-center md:justify-between md:px-10 md:text-left lg:px-16">
+      <footer className="flex items-center bg-[linear-gradient(135deg,#20272e,#20272e)] px-6 py-8 text-slate-300 md:px-10 md:text-left lg:px-16">
         <div className="flex items-center gap-3">
           <img src="/eventkhata-icon.svg" alt="" className="size-10 rounded-lg" />
           <div><p className="font-bold text-white">EventKhata</p><p className="text-xs">{t('landing.copyright')}</p></div>
         </div>
-        <nav className="flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm md:justify-start" aria-label={t('landing.footerNavigation')}>
-          <a href="#features" className="hover:text-white">{t('landing.footerFeatures')}</a>
-          <a href="#events" className="hover:text-white">{t('landing.footerEvents')}</a>
-          <span className="cursor-not-allowed text-slate-500" aria-disabled="true">{t('landing.footerSupport')}</span>
-          <Link to="/login" className="hover:text-white">{t('landing.footerLogin')}</Link>
-        </nav>
       </footer>
     </div>
   );

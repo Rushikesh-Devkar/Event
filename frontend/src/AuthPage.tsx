@@ -92,20 +92,38 @@ export default function AuthPage({ isRegister, onDone, onLanguageChange }: { isR
         </div>
       </aside>
 
-      <main className="flex min-h-svh items-center justify-center px-0 py-0 sm:px-6 sm:py-4 lg:h-svh lg:min-h-0 lg:px-8 lg:py-4 xl:px-12">
-        <div className="w-full max-w-[470px]">
-          <section className="auth-form-card min-h-svh border-0 bg-white sm:min-h-0 sm:rounded-2xl sm:border sm:border-slate-200 sm:shadow-[0_12px_40px_rgba(15,23,42,0.08)]">
-            <header className="flex h-12 items-center gap-3 border-b border-slate-200 px-4 sm:h-14 sm:px-6">
+      <main className="flex min-h-svh flex-col items-stretch justify-start overflow-hidden bg-[#f3f6f7] px-0 py-0 sm:px-6 sm:py-4 lg:h-svh lg:min-h-0 lg:items-center lg:justify-center lg:px-8 lg:py-4 xl:px-12">
+        <div className="relative z-10 w-full lg:max-w-[470px]">
+          <section className="relative pb-32 pt-5 text-white lg:hidden" style={{ background: 'linear-gradient(135deg,#20282d 0%,#1e2b30 58%,#18383a 100%)' }}>
+            <div className="px-6">
+              <div className="flex h-16 items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <img src="/eventkhata-icon.svg" alt="" className="size-12 rounded-[14px]" />
+                  <span className="text-2xl font-bold">EventKhata</span>
+                </div>
+                <span className="flex items-center gap-2 text-sm font-medium text-slate-200">
+                  <span className="size-2.5 rounded-full bg-teal-300" />
+                  {t('auth.leftBadge')}
+                </span>
+              </div>
+              <h1 className="mt-5 max-w-[620px] text-2xl font-bold leading-tight">{t('auth.leftHeading')}</h1>
+              <p className="mt-3 max-w-[620px] text-sm leading-6 text-slate-300">{t('auth.leftText')}</p>
+              <div className="-mb-2 mt-1">{illustration}</div>
+            </div>
+          </section>
+
+          <section className="auth-form-card relative -mt-24 mx-6 min-h-0 rounded-[24px] border-0 bg-white px-0 pb-5 pt-1 shadow-[0_14px_40px_rgba(15,23,42,0.12)] sm:mx-auto sm:max-w-[470px] sm:min-h-0 sm:border sm:border-slate-200 sm:shadow-[0_12px_40px_rgba(15,23,42,0.08)] lg:mx-0 lg:mt-0 lg:rounded-2xl">
+            <header className="hidden h-12 items-center gap-3 border-b border-slate-200 px-4 sm:h-14 sm:px-6 lg:flex">
               <img src="/eventkhata-icon.svg" alt="" className="size-9 rounded-lg" />
               <span className="text-lg font-bold text-ink">EventKhata</span>
             </header>
 
-            <div className="grid grid-cols-2 border-b border-slate-200">
+            <div className="hidden grid-cols-2 border-b border-slate-200 lg:grid">
               <Link to="/login" className={`py-2.5 text-center text-sm font-bold ${!isRegister ? 'bg-accent text-white' : 'text-slate-600'}`}>{t('auth.loginTab')}</Link>
               <Link to="/register" className={`py-2.5 text-center text-sm font-bold ${isRegister ? 'bg-accent text-white' : 'text-slate-600'}`}>{t('auth.signupTab')}</Link>
             </div>
 
-            <form noValidate onSubmit={submit} className="px-4 py-3 sm:px-7 sm:py-4 lg:px-8">
+            <form noValidate onSubmit={submit} className="px-5 py-5 sm:px-7 sm:py-4 lg:px-8">
               <div className="mb-3 flex items-start justify-between gap-2 sm:mb-4">
                 <div>
                   <h2 className="text-lg font-bold text-slate-900 sm:text-2xl">{t(isRegister ? 'auth.signupTitle' : 'auth.loginTitle')}</h2>
@@ -152,9 +170,18 @@ export default function AuthPage({ isRegister, onDone, onLanguageChange }: { isR
             </form>
           </section>
           <p className="auth-footer mt-2 hidden text-center text-xs text-slate-500 sm:block sm:mt-3">{t('auth.footer')}</p>
+          <footer className="mt-7 pb-7 text-center text-slate-500 lg:hidden">
+            <p className="text-sm font-medium">{t('auth.footer')}</p>
+            <div className="mt-3 flex justify-center gap-5 text-xs">
+              <span>{t('landing.footerSupport')}</span>
+              <span>·</span>
+              <span>बिल</span>
+              <span>·</span>
+              <span>मदत</span>
+            </div>
+          </footer>
         </div>
       </main>
     </div>
   );
 }
-
