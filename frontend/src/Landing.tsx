@@ -14,16 +14,16 @@ export default function Landing({ loggedIn = false }: { loggedIn?: boolean }) {
 
   return (
     <div className="-mx-4 -mt-4 overflow-hidden">
-      <section className="relative px-6 py-16 text-center md:px-10 md:py-20 lg:min-h-[560px] lg:flex lg:flex-col lg:justify-center">
+      <section className="relative px-4 py-12 text-center sm:px-6 sm:py-16 md:px-10 md:py-20 lg:min-h-[560px] lg:flex lg:flex-col lg:justify-center">
         <div className="absolute inset-0 -z-10 bg-[linear-gradient(120deg,#dff3f1_0%,#eff9f8_45%,#ffffff_100%)]" />
         <p className="mx-auto mb-5 w-fit max-w-[calc(100%-2rem)] rounded-full border border-teal-100 bg-white/90 px-4 py-2 text-sm font-medium text-teal-800 shadow-sm sm:text-base">
           <span className="mr-2 inline-block size-2 rounded-full bg-accent align-middle" />{t('landing.heroBadge')}
         </p>
-        <h1 className="mx-auto max-w-4xl text-4xl font-bold leading-[1.15] text-ink md:text-6xl lg:text-[66px]">{t('landing.heroHeading')}</h1>
+        <h1 className="mx-auto max-w-4xl text-3xl font-bold leading-[1.15] text-ink sm:text-4xl md:text-6xl lg:text-[66px]">{t('landing.heroHeading')}</h1>
         <p className="mx-auto mt-5 max-w-3xl text-base leading-7 text-slate-600 md:text-lg">{t('landing.heroText')}</p>
-        <div className="mt-8 flex flex-wrap justify-center gap-3">
-          <Link to="/register" className="rounded-xl bg-accent px-6 py-3.5 font-semibold text-white shadow-sm transition hover:bg-teal-700">{t('landing.startFree')} <span aria-hidden="true">→</span></Link>
-          <Link to="/login" className="rounded-xl border border-slate-300 bg-white px-6 py-3.5 font-semibold text-ink shadow-sm transition hover:border-accent hover:text-accent">{t('landing.login')}</Link>
+        <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
+          <Link to="/register" className="w-full rounded-xl bg-accent px-6 py-3.5 font-semibold text-white shadow-sm transition hover:bg-teal-700 sm:w-auto">{t('landing.startFree')} <span aria-hidden="true">→</span></Link>
+          <Link to="/login" className="w-full rounded-xl border border-slate-300 bg-white px-6 py-3.5 font-semibold text-ink shadow-sm transition hover:border-accent hover:text-accent sm:w-auto">{t('landing.login')}</Link>
         </div>
         <div className="mt-10 flex flex-wrap justify-center gap-x-8 gap-y-3 text-sm font-medium text-slate-700 md:text-base">
           {[t('landing.checkReceipt'), t('landing.checkTransparent'), t('landing.checkLanguages')].map(item => (
@@ -53,7 +53,7 @@ export default function Landing({ loggedIn = false }: { loggedIn?: boolean }) {
           {Object.keys(TYPES).map(k => (
             <Link key={k} to={`/types/${k}`} className="overflow-hidden rounded-2xl bg-white shadow transition hover:-translate-y-1 hover:shadow-xl focus-visible:outline-2 focus-visible:outline-accent">
               <Art k={k} className="h-32" />
-              <div className="p-3"><h3 className="font-bold">{t(`cat.${k}`)}</h3><p className="text-sm text-slate-500">{pick(TYPES[k].expense, i18n.language)}</p></div>
+              <div className="p-3"><h3 className="break-words font-bold">{t(`cat.${k}`)}</h3><p className="break-words text-sm text-slate-500">{pick(TYPES[k].expense, i18n.language)}</p></div>
             </Link>
           ))}
         </div>
@@ -74,12 +74,12 @@ export default function Landing({ loggedIn = false }: { loggedIn?: boolean }) {
         </div>
       </section>
 
-      <footer className="flex flex-col gap-6 bg-[linear-gradient(135deg,#263a59,#202c4a)] px-6 py-8 text-slate-300 md:flex-row md:items-center md:justify-between md:px-10 lg:px-16">
+      <footer className="flex flex-col items-center gap-6 bg-[linear-gradient(135deg,#263a59,#202c4a)] px-6 py-8 text-center text-slate-300 md:flex-row md:items-center md:justify-between md:px-10 md:text-left lg:px-16">
         <div className="flex items-center gap-3">
           <img src="/eventkhata-icon.svg" alt="" className="size-10 rounded-lg" />
           <div><p className="font-bold text-white">EventKhata</p><p className="text-xs">{t('landing.copyright')}</p></div>
         </div>
-        <nav className="flex flex-wrap gap-x-6 gap-y-2 text-sm" aria-label={t('landing.footerNavigation')}>
+        <nav className="flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm md:justify-start" aria-label={t('landing.footerNavigation')}>
           <a href="#features" className="hover:text-white">{t('landing.footerFeatures')}</a>
           <a href="#events" className="hover:text-white">{t('landing.footerEvents')}</a>
           <span className="cursor-not-allowed text-slate-500" aria-disabled="true">{t('landing.footerSupport')}</span>

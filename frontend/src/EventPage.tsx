@@ -131,8 +131,10 @@ export default function EventPage() {
           {input('email', 'email')}<label>{t('role')}<select name="role" defaultValue="collector">{ROLES.map(r => <option key={r} value={r}>{t(`role_.${r}`)}</option>)}</select></label>
           <button className="btn self-end" disabled={busy}>{t('add')}</button>
         </form>
-        <div className="panel overflow-x-auto"><table className="w-full text-center"><thead><tr><th className="text-left">{t('role')}</th><th>{t('income')}</th><th>{t('expense')}</th><th>{t('team')}</th></tr></thead>
+        <div className="panel"><div className="hidden overflow-x-auto md:block"><table className="w-full text-center"><thead><tr><th className="text-left">{t('role')}</th><th>{t('income')}</th><th>{t('expense')}</th><th>{t('team')}</th></tr></thead>
           <tbody>{ROLES.map(r => <tr key={r} className="border-t border-slate-100"><td className="py-1 text-left">{t(`role_.${r}`)}</td>{[['admin','treasurer','accountant','collector'], ['admin','treasurer','accountant'], ['admin']].map((ok, i) => <td key={i}>{ok.includes(r) ? '✅' : '—'}</td>)}</tr>)}</tbody></table></div>
+          <div className="divide-y divide-slate-100 md:hidden">{ROLES.map(r => <article key={r} className="py-3 first:pt-0 last:pb-0"><h3 className="mb-2 font-semibold">{t(`role_.${r}`)}</h3><div className="grid grid-cols-3 gap-2 text-center text-xs"><span>{t('income')}<strong className="mt-1 block text-base">{['admin','treasurer','accountant','collector'].includes(r) ? '✓' : '—'}</strong></span><span>{t('expense')}<strong className="mt-1 block text-base">{['admin','treasurer','accountant'].includes(r) ? '✓' : '—'}</strong></span><span>{t('team')}<strong className="mt-1 block text-base">{r === 'admin' ? '✓' : '—'}</strong></span></div></article>)}</div>
+        </div>
         {members.map(m => <p key={m._id} className="panel">{m.userId?.name} ({m.userId?.email}), {t(`role_.${m.role}`)}</p>)}
       </>}
     </div>

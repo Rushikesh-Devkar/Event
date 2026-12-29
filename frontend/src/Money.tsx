@@ -15,7 +15,7 @@ export function Overview({ entries, summary, target }: { entries: Entry[]; summa
   const chart = days.map(d => ({ d, income: on('income', d), expense: on('expense', d) }));
   const max = Math.max(1, ...chart.flatMap(c => [c.income, c.expense]));
   const percent = target ? Math.round((summary.income / target) * 100) : 0;
-  const card = (label: string, value: number, color: string) => <div className="panel"><p className="text-slate-500">{t(label)}</p><p className={`text-2xl font-bold ${color}`}>{money(value)}</p></div>;
+  const card = (label: string, value: number, color: string) => <div className="panel min-w-0"><p className="break-words text-slate-500">{t(label)}</p><p className={`break-all text-xl font-bold sm:text-2xl ${color}`}>{money(value)}</p></div>;
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
@@ -78,9 +78,15 @@ export function Vendors({ entries }: { entries: Entry[] }) {
   }
   if (!list.size) return <p className="panel">{t('empty')}</p>;
   return (
-    <div className="panel overflow-x-auto">
-      <table className="w-full text-left"><thead><tr className="text-slate-500"><th>{t('party')}</th><th>{t('phone')}</th><th>{t('paid')}</th><th>{t('pending')}</th></tr></thead>
+    <div className="panel">
+      <div className="hidden overflow-x-auto md:block"><table className="w-full text-left"><thead><tr className="text-slate-500"><th>{t('party')}</th><th>{t('phone')}</th><th>{t('paid')}</th><th>{t('pending')}</th></tr></thead>
         <tbody>{[...list.values()].map(v => <tr key={v.name} className="border-t border-slate-100"><td className="py-2">{v.name}</td><td>{v.phone}</td><td>{money(v.paid)}</td><td className={v.due ? 'text-red-700' : ''}>{money(v.due)}</td></tr>)}</tbody></table>
+      </div>
+      <div className="divide-y divide-slate-100 md:hidden">{[...list.values()].map(v => <article key={v.name} className="space-y-2 py-3 first:pt-0 last:pb-0">
+        <h3 className="break-words font-semibold">{v.name}</h3>
+        {v.phone && <p className="break-all text-sm text-slate-500">{t('phone')}: {v.phone}</p>}
+        <div className="grid grid-cols-2 gap-3 text-sm"><p className="break-words"><span className="block text-slate-500">{t('paid')}</span><strong>{money(v.paid)}</strong></p><p className="break-words"><span className="block text-slate-500">{t('pending')}</span><strong className={v.due ? 'text-red-700' : ''}>{money(v.due)}</strong></p></div>
+      </article>)}</div>
     </div>
   );
 }

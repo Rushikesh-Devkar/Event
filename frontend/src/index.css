@@ -9,6 +9,11 @@ html { scroll-behavior: smooth; scroll-padding-top: 76px; }
   .btn { @apply rounded-md bg-accent px-4 py-2 font-medium text-white disabled:opacity-50; }
   .panel { @apply rounded-lg border border-slate-200 bg-white p-5; }
 }
+@media (max-width: 767px) {
+  html, body, #root { max-width: 100%; overflow-x: clip; }
+  input, select, textarea { min-height: 44px; font-size: 16px; }
+  button { min-height: 44px; }
+}
 @media (max-height: 680px) and (min-width: 640px) {
   .auth-form-card > header { height: 44px; }
   .auth-form-card > div:nth-child(2) a { padding-block: 7px; }

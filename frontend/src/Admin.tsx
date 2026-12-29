@@ -289,7 +289,7 @@ function UsersPage({ data, query, selectedUser, onSelect, onAction, pending }: {
             <select aria-label={t('admin.sortUsers')} value={sort} onChange={event => setSort(event.target.value)} className="!w-auto !rounded-lg !border-slate-200 !py-2 text-sm"><option value="newest">{t('admin.recentlyJoined')}</option><option value="name">{t('admin.name')}</option><option value="events">{t('admin.mostEvents')}</option><option value="usage">{t('admin.mostUsage')}</option></select>
           </div>
         </div>
-        <div className="overflow-x-auto">
+        <div className="hidden overflow-x-auto md:block">
           <table className="w-full min-w-[690px] text-left text-sm">
             <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500"><tr><th className="px-5 py-3">{t('admin.account')}</th><th className="px-4 py-3">{t('admin.status')}</th><th className="px-4 py-3">{t('admin.eventsColumn')}</th><th className="px-4 py-3">{t('admin.usageSevenDays')}</th><th className="px-4 py-3">{t('admin.lastLogin')}</th><th className="px-4 py-3" /></tr></thead>
             <tbody className="divide-y divide-slate-100">
@@ -302,6 +302,24 @@ function UsersPage({ data, query, selectedUser, onSelect, onAction, pending }: {
               {!visible.length && <tr><td colSpan={6}><EmptyState title={query ? t('admin.noMatchingUsers') : t('admin.noUsers')} description={query ? t('admin.tryUserFilters') : t('admin.usersWillAppear')} /></td></tr>}
             </tbody>
           </table>
+        </div>
+        <div className="divide-y divide-slate-100 md:hidden">
+          {visible.map(item => <article key={item._id} className="space-y-3 p-4">
+            <div className="flex items-start gap-3">
+              <button onClick={() => onSelect(item._id)} className="min-w-0 flex-1 text-left">
+                <span className="block break-words font-semibold text-slate-800">{item.name}{item.isAdmin && <span className="ml-1 text-xs font-normal text-slate-400">{t('admin.adminBadge')}</span>}</span>
+                <span className="block break-all text-xs text-slate-500">{item.email}</span>
+              </button>
+              <button aria-label={t('admin.viewUser', { name: item.name })} onClick={() => onSelect(item._id)} className="flex size-11 shrink-0 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100"><MoreHorizontal size={18} /></button>
+            </div>
+            {item.isAdmin ? <StatusBadge>{t('admin.adminBadge')}</StatusBadge> : <StatusBadge tone={item.active ? 'green' : 'amber'}>{item.active ? t('admin.active') : t('admin.deactivated')}</StatusBadge>}
+            <div className="grid grid-cols-2 gap-3 text-sm">
+              <p><span className="block text-xs text-slate-500">{t('admin.eventsColumn')}</span><strong>{item.events.toLocaleString(`${i18n.language}-IN`)}</strong></p>
+              <p><span className="block text-xs text-slate-500">{t('admin.usageSevenDays')}</span><strong>{minutesLabel(item.week, t)}</strong></p>
+              <p className="col-span-2"><span className="block text-xs text-slate-500">{t('admin.lastLogin')}</span><span>{formatDate(item.lastLogin, i18n.language, t)}</span></p>
+            </div>
+          </article>)}
+          {!visible.length && <EmptyState title={query ? t('admin.noMatchingUsers') : t('admin.noUsers')} description={query ? t('admin.tryUserFilters') : t('admin.usersWillAppear')} />}
         </div>
         <Pagination page={currentPage} pages={pages} total={filtered.length} onPage={setPage} />
       </section>
@@ -362,7 +380,7 @@ function EventsPage({ events, query, onAction, pending }: {
           <div className="flex flex-wrap gap-2"><select aria-label={t('admin.category')} value={category} onChange={event => { setCategory(event.target.value); setPage(1); }} className="!w-auto !rounded-lg !border-slate-200 !py-2 text-sm"><option value="all">{t('admin.allCategories')}</option>{categories.map(item => <option key={item} value={item}>{t(`cat.${item}`)}</option>)}</select>
             <select aria-label={t('admin.status')} value={status} onChange={event => { setStatus(event.target.value); setPage(1); }} className="!w-auto !rounded-lg !border-slate-200 !py-2 text-sm"><option value="all">{t('admin.allStatuses')}</option>{statuses.map(item => <option key={item} value={item}>{t(`status.${item}`)}</option>)}</select></div>
         </div>
-        <div className="overflow-x-auto"><table className="w-full min-w-[720px] text-left text-sm">
+        <div className="hidden overflow-x-auto md:block"><table className="w-full min-w-[720px] text-left text-sm">
           <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500"><tr><th className="px-5 py-3">{t('admin.events')}</th><th className="px-4 py-3">{t('admin.owner')}</th><th className="px-4 py-3">{t('admin.category')}</th><th className="px-4 py-3">{t('admin.status')}</th><th className="px-4 py-3">{t('admin.created')}</th><th className="px-4 py-3" /></tr></thead>
           <tbody className="divide-y divide-slate-100">{visible.map(event => <tr key={event._id} className="hover:bg-slate-50/70">
             <td className="max-w-56 truncate px-5 py-3 font-medium text-slate-800">{event.name}</td><td className="max-w-52 truncate px-4 py-3 text-slate-500">{event.ownerId?.email ?? t('admin.ownerUnavailable')}</td>
@@ -372,6 +390,14 @@ function EventsPage({ events, query, onAction, pending }: {
           </tr>)}
           {!visible.length && <tr><td colSpan={6}><EmptyState title={query ? t('admin.noMatchingEvents') : t('admin.noEventsToShow')} description={query ? t('admin.tryEventFilters') : t('admin.eventsWillAppear')} /></td></tr>}</tbody>
         </table></div>
+        <div className="divide-y divide-slate-100 md:hidden">
+          {visible.map(event => <article key={event._id} className="space-y-3 p-4">
+            <div><h3 className="break-words font-semibold text-slate-800">{event.name}</h3><p className="break-all text-xs text-slate-500">{event.ownerId?.email ?? t('admin.ownerUnavailable')}</p></div>
+            <div className="flex flex-wrap items-center gap-2"><StatusBadge tone={event.status === 'active' ? 'green' : event.status === 'closing' ? 'amber' : 'slate'}>{t(`status.${event.status}`)}</StatusBadge><span className="text-sm text-slate-600">{t(`cat.${event.category}`)}</span></div>
+            <div className="flex items-center justify-between gap-3 text-xs text-slate-500"><span>{t('admin.created')}: {formatDate(event.createdAt, i18n.language, t)}</span><button disabled={pending} onClick={() => void onAction(t('admin.confirmDeleteEvent', { name: event.name }), `/admin/events/${event._id}`, 'DELETE')} className="min-h-11 rounded-lg px-3 font-medium text-red-700 hover:bg-red-50 disabled:opacity-50">{t('admin.delete')}</button></div>
+          </article>)}
+          {!visible.length && <EmptyState title={query ? t('admin.noMatchingEvents') : t('admin.noEventsToShow')} description={query ? t('admin.tryEventFilters') : t('admin.eventsWillAppear')} />}
+        </div>
         <Pagination page={currentPage} pages={pages} total={filtered.length} onPage={setPage} />
       </section>
     </>
