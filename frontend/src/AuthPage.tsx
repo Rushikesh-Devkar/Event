@@ -9,6 +9,7 @@ export default function AuthPage({ isRegister, onDone, onLanguageChange }: { isR
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [show, setShow] = useState(false);
+  const [acceptTerms, setAcceptTerms] = useState(false);
 
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -16,6 +17,8 @@ export default function AuthPage({ isRegister, onDone, onLanguageChange }: { isR
     if (!form.email || !form.password || (isRegister && !form.name)) return setError('required');
     if (!/^\S+@\S+\.\S+$/.test(form.email)) return setError('email');
     if (isRegister && !/^(?=.*[A-Za-z])(?=.*\d).{8,72}$/.test(form.password)) return setError('weak');
+    if (isRegister && form.confirmPassword && form.confirmPassword !== form.password) return setError('mismatch');
+    if (isRegister && form.confirmPassword && !acceptTerms) return setError('required');
     setBusy(true); setError('');
     try {
       await api(isRegister ? '/auth/register' : '/auth/login', 'POST',
@@ -98,8 +101,7 @@ export default function AuthPage({ isRegister, onDone, onLanguageChange }: { isR
             <div className="px-6">
               <div className="flex h-16 items-center justify-between">
                 <div className="flex items-center gap-3">
-                  <img src="/eventkhata-icon.svg" alt="" className="size-12 rounded-[14px]" />
-                  <span className="text-2xl font-bold">EventKhata</span>
+                  <img src="/eventkhata-logo.svg" alt="EventKhata" className="h-12 w-auto max-w-[190px] rounded-lg bg-white p-1" />
                 </div>
                 <span className="flex items-center gap-2 text-sm font-medium text-slate-200">
                   <span className="size-2.5 rounded-full bg-teal-300" />
@@ -150,6 +152,19 @@ export default function AuthPage({ isRegister, onDone, onLanguageChange }: { isR
               <label className="mb-2 block text-xs font-semibold text-slate-700 sm:mb-3 sm:text-sm">{t('password')}
                 <span className="mt-1 flex items-center gap-2 rounded-lg border border-slate-300 px-3"><LockKeyhole size={17} className="text-slate-400"/><input name="password" type={show ? 'text' : 'password'} placeholder={isRegister ? t('auth.passwordPlaceholder') : undefined} autoComplete={isRegister ? 'new-password' : 'current-password'} className="!border-0 !px-0 !py-2 sm:!py-2.5"/><button type="button" aria-pressed={show} aria-label={t(show ? 'auth.hidePassword' : 'auth.showPassword')} onClick={() => setShow(!show)} className="p-1 text-slate-400">{show ? <EyeOff size={18}/> : <Eye size={18}/>}</button></span>
               </label>
+
+              {isRegister && (
+                <label className="mb-3 block text-xs font-semibold text-slate-700 lg:hidden sm:text-sm">{t('confirm')}
+                  <span className="mt-1 flex items-center gap-2 rounded-lg border border-slate-300 px-3"><LockKeyhole size={17} className="text-slate-400"/><input name="confirmPassword" type={show ? 'text' : 'password'} autoComplete="new-password" className="!border-0 !px-0 !py-2"/><button type="button" aria-pressed={show} aria-label={t(show ? 'auth.hidePassword' : 'auth.showPassword')} onClick={() => setShow(!show)} className="p-1 text-slate-400">{show ? <EyeOff size={18}/> : <Eye size={18}/>}</button></span>
+                </label>
+              )}
+
+              {isRegister && (
+                <label className="mb-4 flex min-h-11 cursor-pointer items-center gap-3 text-xs font-medium text-slate-700 lg:hidden sm:text-sm">
+                  <input type="checkbox" checked={acceptTerms} onChange={e => setAcceptTerms(e.target.checked)} className="!size-10 shrink-0 !rounded-lg !border-0 !p-0 accent-accent" />
+                  <span>{t('terms')}</span>
+                </label>
+              )}
 
               {!isRegister && <div className="mb-2 flex justify-end text-xs sm:mb-3 sm:text-sm"><span className="cursor-not-allowed text-slate-400" aria-disabled="true" title={t('auth.comingSoon')}>{t('auth.forgotPassword')} · {t('auth.comingSoon')}</span></div>}
 
