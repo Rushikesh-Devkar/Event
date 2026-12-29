@@ -36,7 +36,7 @@ export default function AuthPage({ isRegister, onDone, onLanguageChange }: { isR
   ];
 
   const illustration = (
-    <svg viewBox="0 0 520 260" className="mx-auto h-auto w-full max-w-[300px] xl:max-w-[340px]" role="img" aria-label={t('auth.illustrationLabel')}>
+    <svg viewBox="0 0 520 260" className="mx-auto h-auto w-full max-w-[260px] xl:max-w-[290px]" role="img" aria-label={t('auth.illustrationLabel')}>
       <defs>
         <linearGradient id="ledgerGlow" x1="0" y1="0" x2="1" y2="1">
           <stop stopColor="#42c8c5"/><stop offset="1" stopColor="#126d79"/>
@@ -72,19 +72,19 @@ export default function AuthPage({ isRegister, onDone, onLanguageChange }: { isR
       <aside className="relative hidden overflow-hidden bg-[radial-gradient(ellipse_at_78%_10%,rgba(15,139,141,0.22),transparent_38%),linear-gradient(135deg,#20282d_0%,#1e2b30_58%,#18383a_100%)] px-7 py-5 text-white lg:flex lg:flex-col lg:justify-center xl:px-12">
         <div className="relative mx-auto w-full max-w-[620px]">
           <p className="mb-3 w-fit rounded-full border border-teal-300/20 bg-white/[0.06] px-3 py-1.5 text-xs text-teal-100"><span className="mr-2 inline-block size-2 rounded-full bg-teal-300" />{t('auth.leftBadge')}</p>
-          <h1 className="max-w-[560px] text-3xl font-bold leading-[1.12] xl:text-4xl">{t('auth.leftHeading')}</h1>
+          <h1 className="max-w-[560px] text-[1.7rem] font-bold leading-[1.1] xl:text-[2rem]">{t('auth.leftHeading')}</h1>
           <p className="mt-3 max-w-[590px] text-sm leading-6 text-slate-300">{t('auth.leftText')}</p>
           <div className="my-2">{illustration}</div>
           <div className="grid grid-cols-3 gap-2.5">
             {featureCards.map(({ icon: Icon, title, text }) => (
-              <article key={title} className="min-h-0 rounded-lg border border-white/10 bg-white/[0.07] p-3 backdrop-blur-sm">
-                <Icon size={19} className="mb-2 text-teal-300" />
-                <h2 className="text-xs font-bold xl:text-sm">{title}</h2>
-                <p className="mt-1.5 text-[11px] leading-4 text-slate-300">{text}</p>
+              <article key={title} className="min-h-0 rounded-lg border border-white/10 bg-white/[0.07] p-2.5 backdrop-blur-sm">
+                <Icon size={18} className="mb-1.5 text-teal-300" />
+                <h2 className="text-xs font-bold xl:text-[13px]">{title}</h2>
+                <p className="mt-1 text-[10px] leading-4 text-slate-300 xl:text-[11px]">{text}</p>
               </article>
             ))}
           </div>
-          <ul className="mt-3 space-y-1.5 text-xs leading-5 text-slate-200 xl:text-sm">
+          <ul className="mt-2 space-y-1 text-[11px] leading-4 text-slate-200 xl:text-xs">
             {[t('auth.checkControl'), t('auth.checkReceipts'), t('auth.checkSpecial')].map(item => (
               <li key={item} className="flex items-start gap-2"><CheckCircle2 size={18} className="mt-0.5 shrink-0 text-teal-300" />{item}</li>
             ))}
@@ -94,7 +94,7 @@ export default function AuthPage({ isRegister, onDone, onLanguageChange }: { isR
 
       <main className="flex min-h-svh items-center justify-center px-0 py-0 sm:px-6 sm:py-4 lg:h-svh lg:min-h-0 lg:px-8 lg:py-4 xl:px-12">
         <div className="w-full max-w-[470px]">
-          <section className="min-h-svh border-0 bg-white sm:min-h-0 sm:rounded-2xl sm:border sm:border-slate-200 sm:shadow-[0_12px_40px_rgba(15,23,42,0.08)]">
+          <section className="auth-form-card min-h-svh border-0 bg-white sm:min-h-0 sm:rounded-2xl sm:border sm:border-slate-200 sm:shadow-[0_12px_40px_rgba(15,23,42,0.08)]">
             <header className="flex h-12 items-center gap-3 border-b border-slate-200 px-4 sm:h-14 sm:px-6">
               <img src="/eventkhata-icon.svg" alt="" className="size-9 rounded-lg" />
               <span className="text-lg font-bold text-ink">EventKhata</span>
@@ -139,19 +139,19 @@ export default function AuthPage({ isRegister, onDone, onLanguageChange }: { isR
 
               <button type="submit" className="h-10 w-full rounded-lg bg-accent font-bold text-white transition hover:bg-teal-700 disabled:opacity-60" disabled={busy}>{t(isRegister ? 'auth.createAccountButton' : 'auth.loginButton')}</button>
 
-              <div className="my-2.5 flex items-center gap-3 sm:my-3"><span className="h-px flex-1 bg-slate-200"/><span className="text-xs text-slate-400">{t('auth.or')}</span><span className="h-px flex-1 bg-slate-200"/></div>
-              <button type="button" disabled title={t('auth.comingSoon')} className="flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-slate-300 bg-slate-50 text-sm font-semibold text-slate-500 opacity-70">
+              <div className="auth-divider my-2.5 flex items-center gap-3 sm:my-3"><span className="h-px flex-1 bg-slate-200"/><span className="text-xs text-slate-400">{t('auth.or')}</span><span className="h-px flex-1 bg-slate-200"/></div>
+              <button type="button" disabled title={t('auth.comingSoon')} className="auth-google flex h-10 w-full items-center justify-center gap-2 rounded-lg border border-slate-300 bg-slate-50 text-sm font-semibold text-slate-500 opacity-70">
                 <svg viewBox="0 0 24 24" className="size-5" aria-hidden="true"><path fill="#4285F4" d="M21.6 12.2c0-.7-.1-1.4-.2-2H12v3.9h5.4a4.6 4.6 0 0 1-2 3v2.5h3.2c1.9-1.7 3-4.3 3-7.4Z"/><path fill="#34A853" d="M12 22c2.7 0 5-.9 6.6-2.4l-3.2-2.5c-.9.6-2.1 1-3.4 1a5.9 5.9 0 0 1-5.5-4.1H3.2v2.6A10 10 0 0 0 12 22Z"/><path fill="#FBBC05" d="M6.5 14a6 6 0 0 1 0-3.9V7.5H3.2a10 10 0 0 0 0 9l3.3-2.5Z"/><path fill="#EA4335" d="M12 5.9c1.5 0 2.8.5 3.9 1.5l2.9-2.9A10 10 0 0 0 3.2 7.5l3.3 2.6A5.9 5.9 0 0 1 12 5.9Z"/></svg>
                 {t('auth.googleButton')} <span className="rounded bg-slate-200 px-2 py-0.5 text-[10px] text-slate-500">{t('auth.comingSoon')}</span>
               </button>
 
-              <p className="mt-2 text-center text-xs text-slate-500 sm:mt-3 sm:text-sm">
+              <p className="auth-bottom mt-2 text-center text-xs text-slate-500 sm:mt-3 sm:text-sm">
                 {t(isRegister ? 'auth.hasAccount' : 'auth.newHere')}{' '}
                 <Link to={isRegister ? '/login' : '/register'} className="font-bold text-accent">{t(isRegister ? 'auth.loginLink' : 'auth.createLink')}</Link>
               </p>
             </form>
           </section>
-          <p className="mt-2 hidden text-center text-xs text-slate-500 sm:block sm:mt-3">{t('auth.footer')}</p>
+          <p className="auth-footer mt-2 hidden text-center text-xs text-slate-500 sm:block sm:mt-3">{t('auth.footer')}</p>
         </div>
       </main>
     </div>
