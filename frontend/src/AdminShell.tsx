@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { NavLink } from 'react-router-dom';
 import {
   Activity, CalendarDays, ChevronDown, LayoutDashboard, LogOut, Menu, PanelLeftClose,
-  PanelLeftOpen, Search, ShieldCheck, Users, X,
+  PanelLeftOpen, Search, Users, X,
 } from 'lucide-react';
 
 type AdminShellProps = {
@@ -38,8 +38,11 @@ export default function AdminShell({ title, name, email, search, onSearch, onLog
         `hidden lg:flex ${collapsed ? 'w-[76px]' : 'w-64'}`
     }`}>
       <div className={`flex h-[72px] items-center border-b border-white/10 ${collapsed && !mobile ? 'justify-center px-3' : 'gap-3 px-5'}`}>
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-indigo-500 text-white"><ShieldCheck size={21} /></span>
-        {(!collapsed || mobile) && <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold text-white">EventKhata</p><p className="text-xs text-slate-400">{t('admin.adminConsole')}</p></div>}
+        {(!collapsed || mobile) ? (
+          <img src="/eventkhata-logo.svg" alt="EventKhata" className="h-11 w-auto max-w-[205px] rounded-lg bg-white p-1" />
+        ) : (
+          <img src="/eventkhata-icon.svg" alt="EventKhata" className="size-10 shrink-0 rounded-lg" />
+        )}
         {mobile ? <button className="rounded-lg p-2 text-slate-400 hover:bg-white/10 hover:text-white" aria-label={t('admin.closeNavigation')} onClick={() => setMobileOpen(false)}><X size={19} /></button> :
           <button className="rounded-lg p-2 text-slate-400 hover:bg-white/10 hover:text-white" aria-label={t(collapsed ? 'admin.expandSidebar' : 'admin.collapseSidebar')} onClick={() => setCollapsed(!collapsed)}>
             {collapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}
@@ -58,7 +61,7 @@ export default function AdminShell({ title, name, email, search, onSearch, onLog
       </nav>
       <div className={`border-t border-white/10 p-4 ${collapsed && !mobile ? 'text-center' : ''}`}>
         {(!collapsed || mobile) && <p className="text-xs text-slate-500">{t('admin.accountManagement')}</p>}
-        <p className="mt-1 text-[11px] text-slate-600">{collapsed && !mobile ? 'EK' : 'EventKhata · Admin'}</p>
+        {(!collapsed || mobile) && <p className="mt-1 text-[11px] text-slate-600">EventKhata · Admin</p>}
       </div>
     </aside>
   );
