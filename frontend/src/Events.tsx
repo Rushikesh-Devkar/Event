@@ -1,7 +1,7 @@
-import { FormEvent, useEffect, useState } from 'react';
+import { FormEvent, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router-dom';
-import { CalendarDays, Plus } from 'lucide-react';
+import { CalendarDays, FileText, MapPin, Plus, Tag, Wallet, X } from 'lucide-react';
 import { api } from './api';
 import { Art, TYPES } from './types';
 const ICONS: Record<string, string> = { ganesh: '🌺', navratri: '🪔', college: '🎓', birthday: '🎂', wedding: '💍', corporate: '💼', cultural: '🎭', community: '🤝', charity: '💛', custom: '📒' };
@@ -14,10 +14,25 @@ export default function Events() {
   const [page, setPage] = useState(1);
   const preset = useSearchParams()[0].get('type');
   const [open, setOpen] = useState(!!preset);
+  const dialogRef = useRef<HTMLDialogElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const load = () => { setError(''); setEvents(undefined); api(`/events?page=${page}`).then(setEvents).catch(() => setError('UNKNOWN')); };
   useEffect(load, [page]);
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    if (open && !dialog.open) dialog.showModal();
+    if (!open && dialog.open) dialog.close();
+  }, [open]);
+  useEffect(() => {
+    if (!open) return;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setOpen(false);
+    };
+    window.addEventListener('keydown', closeOnEscape, true);
+    return () => window.removeEventListener('keydown', closeOnEscape, true);
+  }, [open]);
   const date = (d: string) => new Intl.DateTimeFormat(`${i18n.language}-IN`, { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(d));
 
   async function submit(e: FormEvent<HTMLFormElement>) {
@@ -44,17 +59,38 @@ export default function Events() {
         <div><h1 className="text-2xl font-bold">{t('myEvents')}</h1><p className="mt-1 text-sm text-slate-500 sm:text-base">{t('eventsHelp')}</p></div>
         <button className="btn inline-flex min-h-11 w-full items-center justify-center gap-2 sm:w-auto" onClick={() => { setOpen(!open); setError(''); }}>{open ? t('cancel') : <><Plus size={18} />{t('newEvent')}</>}</button>
       </div>
-      {error && <p role="alert" className="mb-3 text-red-700">{t(`errors.${error}`, t('errors.UNKNOWN'))} {!open && <button className="underline" onClick={load}>{t('retry')}</button>}</p>}
-      {open && (
-        <form noValidate onSubmit={submit} className="panel mb-4 grid gap-3 sm:grid-cols-2">
-          {field('name', 'eventName')}
-          <label>{t('scope')}<select name="scope"><option value="community">{t('community')}</option><option value="personal">{t('personal')}</option></select></label>
-          <label>{t('category')}<select name="category" defaultValue={preset ?? 'ganesh'}>{CATEGORIES.map(c => <option key={c} value={c}>{t(`cat.${c}`)}</option>)}</select></label>
-          {field('startDate', 'startDate', 'date')}{field('endDate', 'endDate', 'date')}
-          {field('venue', 'venue')}{field('openingBalance', 'opening')}{field('budget', 'budget')}{field('target', 'targetInput')}
-          <button className="btn self-end" disabled={busy}>{t('create')}</button>
-        </form>
-      )}
+      {error && !open && <p role="alert" className="mb-3 text-red-700">{t(`errors.${error}`, t('errors.UNKNOWN'))} <button className="underline" onClick={load}>{t('retry')}</button></p>}
+      <dialog ref={dialogRef} aria-labelledby="new-event-title" onCancel={e => { e.preventDefault(); setOpen(false); }} onKeyDown={e => { if (e.key === 'Escape') { e.preventDefault(); setOpen(false); } }} onClick={e => { if (e.target === dialogRef.current) setOpen(false); }} className="m-auto max-h-[calc(100dvh-1rem)] w-[calc(100%-1rem)] max-w-4xl overflow-hidden rounded-2xl border-0 bg-white p-0 text-ink shadow-2xl backdrop:bg-ink/55 sm:max-h-[calc(100dvh-3rem)] sm:w-[calc(100%-3rem)]">
+        <div className="flex max-h-[calc(100dvh-1rem)] flex-col sm:max-h-[calc(100dvh-3rem)]">
+          <header className="flex shrink-0 items-center justify-between gap-4 border-b border-slate-200 px-4 py-3 sm:px-6 sm:py-4">
+            <div className="flex min-w-0 items-center gap-4">
+              <img src="/eventkhata-icon.svg" alt="EventKhata" className="size-9 shrink-0 rounded-lg sm:hidden" />
+              <img src="/eventkhata-logo.svg" alt="EventKhata" className="hidden h-9 w-auto sm:block" />
+              <div className="min-w-0"><h2 id="new-event-title" className="truncate text-lg font-bold sm:text-xl">{t('newEvent')}</h2><p className="text-xs text-slate-500 sm:text-sm">{t('eventsHelp')}</p></div>
+            </div>
+            <button type="button" className="flex size-10 shrink-0 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100" aria-label={t('cancel')} onClick={() => setOpen(false)}><X size={20} /></button>
+          </header>
+          <form noValidate onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
+            <div className="grid min-h-0 flex-1 content-start gap-x-4 gap-y-4 overflow-y-auto p-4 sm:grid-cols-2 sm:gap-y-5 sm:p-6">
+              <label className="block sm:col-span-2"><span className="mb-1.5 flex items-center gap-2 font-semibold"><span className="text-accent">✦</span>{t('eventName')}</span><input name="name" autoFocus required autoComplete="off" /></label>
+              <label className="block"><span className="mb-1.5 flex items-center gap-2 font-semibold"><Tag size={17} className="text-slate-500" />{t('category')}</span><select name="category" defaultValue={preset ?? 'ganesh'}>{CATEGORIES.map(c => <option key={c} value={c}>{t(`cat.${c}`)}</option>)}</select></label>
+              <label className="block"><span className="mb-1.5 block font-semibold">{t('scope')}</span><select name="scope"><option value="community">{t('community')}</option><option value="personal">{t('personal')}</option></select></label>
+              <label className="block"><span className="mb-1.5 flex items-center gap-2 font-semibold"><CalendarDays size={17} className="text-slate-500" />{t('startDate')}</span><input name="startDate" type="date" /></label>
+              <label className="block"><span className="mb-1.5 flex items-center gap-2 font-semibold"><CalendarDays size={17} className="text-slate-500" />{t('endDate')}</span><input name="endDate" type="date" /></label>
+              <label className="block sm:col-span-2"><span className="mb-1.5 flex items-center gap-2 font-semibold"><MapPin size={17} className="text-slate-500" />{t('venue')}</span><input name="venue" /></label>
+              <label className="block"><span className="mb-1.5 flex items-center gap-2 font-semibold"><Wallet size={17} className="text-slate-500" />{t('opening')}</span><input name="openingBalance" inputMode="decimal" /></label>
+              <label className="block"><span className="mb-1.5 flex items-center gap-2 font-semibold"><Wallet size={17} className="text-slate-500" />{t('budget')}</span><input name="budget" inputMode="decimal" /></label>
+              <label className="block sm:col-span-2"><span className="mb-1.5 flex items-center gap-2 font-semibold"><Wallet size={17} className="text-slate-500" />{t('targetInput')}</span><input name="target" inputMode="decimal" /><span className="mt-1 block text-xs text-slate-500">{t('dashboard.goalSuffix')}</span></label>
+              <label className="block sm:col-span-2"><span className="mb-1.5 flex items-center gap-2 font-semibold"><FileText size={17} className="text-slate-500" />{t('descriptionLabel')}<span className="ml-auto text-xs font-normal text-slate-500">{t('optional')}</span></span><textarea name="description" rows={3} maxLength={2000} placeholder={t('descriptionPlaceholder')} className="w-full resize-y rounded-md border border-slate-300 bg-white px-3 py-2" /></label>
+              {error && <p role="alert" className="text-sm font-medium text-red-700 sm:col-span-2">{t(`errors.${error}`, t('errors.UNKNOWN'))}</p>}
+            </div>
+            <footer className="grid shrink-0 grid-cols-[auto_1fr] gap-3 border-t border-slate-200 bg-white p-3 sm:flex sm:justify-end sm:px-6 sm:py-4">
+              <button type="button" className="min-h-11 rounded-lg border border-slate-300 px-5 font-semibold text-slate-700 hover:bg-slate-50" onClick={() => setOpen(false)}>{t('cancel')}</button>
+              <button className="btn min-h-11 px-5" disabled={busy}>{busy ? t('loading') : t('create')}</button>
+            </footer>
+          </form>
+        </div>
+      </dialog>
       {!events ? !error && <p>{t('loading')}</p> : events.length === 0 ? <p className="panel">{t('noEvents')}</p> : (
         <ul className="grid grid-cols-2 gap-3 sm:gap-4">
           {events.map(ev => (
