@@ -11,6 +11,7 @@ import Landing from './Landing';
 import AuthPage from './AuthPage';
 import EventPage from './EventPage';
 import Events from './Events';
+import DesignFrames from './DesignFrames';
 
 const Admin = lazy(() => import('./Admin'));
 const Dashboard = lazy(() => import('./Dashboard'));
@@ -104,6 +105,7 @@ function AppContent({ user, changeLanguage, onLogout, onAuthDone }: {
           <Route path="/my-events" element={user ? <Events /> : <Navigate to="/login" />} />
           <Route path="/overview" element={user ? <Suspense fallback={<p className="p-2 text-sm text-slate-500">{t('loading')}</p>}><Dashboard userId={user.email} /></Suspense> : <Navigate to="/login" />} />
           <Route path="/events/:id" element={user ? <EventPage /> : <Navigate to="/login" />} />
+          <Route path="/design-frames" element={<DesignFrames />} />
           <Route path="/types/:key" element={<TypePage loggedIn={!!user} />} />
           <Route path="/login" element={user ? <Navigate to={user.isAdmin ? '/admin' : '/overview'} replace /> : <AuthPage key="login" onDone={onAuthDone} onLanguageChange={changeLanguage} />} />
           <Route path="/register" element={user ? <Navigate to="/" /> : <AuthPage key="register" isRegister onDone={onAuthDone} onLanguageChange={changeLanguage} />} />
