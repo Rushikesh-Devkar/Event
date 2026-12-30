@@ -2,7 +2,7 @@ import { lazy, StrictMode, Suspense, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Link, NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { CalendarDays, LayoutDashboard, Menu, X } from 'lucide-react';
+import { BookOpen, CalendarDays, CircleHelp, LayoutDashboard, Menu, Users, X } from 'lucide-react';
 import i18n from './i18n';
 import './index.css';
 import { api, refresh } from './api';
@@ -48,6 +48,7 @@ function AppContent({ user, changeLanguage, onLogout, onAuthDone }: {
 }) {
   const { t } = useTranslation();
   const location = useLocation();
+  const activeEventTab = new URLSearchParams(location.search).get('tab');
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   useEffect(() => setMobileNavOpen(false), [location.pathname]);
   if (location.pathname.startsWith('/admin')) {
@@ -57,8 +58,11 @@ function AppContent({ user, changeLanguage, onLogout, onAuthDone }: {
       <div className={user ? 'min-h-screen md:flex' : 'min-h-screen'}>
         {user && <aside className="hidden bg-gradient-to-b from-ink to-slate-900 p-3 text-slate-300 md:sticky md:top-0 md:flex md:h-screen md:w-60 md:shrink-0 md:flex-col md:items-stretch print:hidden">
           <Link to="/" className="mr-2 flex items-center text-white md:mb-6" aria-label="EventKhata"><img src="/eventkhata-logo.svg" alt="EventKhata" className="h-11 w-auto max-w-[190px] rounded-lg bg-white p-1" /></Link>
-          <NavLink to="/overview" end className={({ isActive }) => `flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 ${isActive ? 'bg-accent font-medium text-white shadow-lg' : 'hover:bg-white/10'}`}><span className="flex size-8 items-center justify-center rounded-lg bg-white/10"><LayoutDashboard size={17} /></span>{t('overview')}</NavLink>
-          <NavLink to="/my-events" end className={({ isActive }) => `flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 ${isActive ? 'bg-accent font-medium text-white shadow-lg' : 'hover:bg-white/10'}`}><span className="flex size-8 items-center justify-center rounded-lg bg-white/10"><CalendarDays size={17} /></span>{t('myEvents')}</NavLink>
+          <NavLink to="/overview" end className={({ isActive }) => `flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 ${isActive ? 'bg-accent font-medium text-white shadow-lg' : 'hover:bg-white/10'}`}><span className="flex size-8 items-center justify-center rounded-lg bg-white/10"><LayoutDashboard size={17} /></span>आढावा</NavLink>
+          <NavLink to="/my-events" className={({ isActive }) => `flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 ${isActive || (location.pathname.startsWith('/events/') && activeEventTab !== 'team') ? 'bg-accent font-medium text-white shadow-lg' : 'hover:bg-white/10'}`}><span className="flex size-8 items-center justify-center rounded-lg bg-white/10"><CalendarDays size={17} /></span>माझे कार्यक्रम</NavLink>
+          <NavLink to={location.pathname.startsWith('/events/') ? `${location.pathname}?tab=ledger` : '/my-events'} className={() => `flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 ${location.pathname.startsWith('/events/') && activeEventTab === 'ledger' ? 'bg-accent font-medium text-white shadow-lg' : 'hover:bg-white/10'}`}><span className="flex size-8 items-center justify-center rounded-lg bg-white/10"><BookOpen size={17} /></span>व्यवहार वही</NavLink>
+          <NavLink to={location.pathname.startsWith('/events/') ? `${location.pathname}?tab=team` : '/my-events'} className={() => `flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 ${location.pathname.startsWith('/events/') && activeEventTab === 'team' ? 'bg-accent font-medium text-white shadow-lg' : 'hover:bg-white/10'}`}><span className="flex size-8 items-center justify-center rounded-lg bg-white/10"><Users size={17} /></span>सदस्य आणि अधिकार</NavLink>
+          <NavLink to="/overview#help" className="flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 hover:bg-white/10"><span className="flex size-8 items-center justify-center rounded-lg bg-white/10"><CircleHelp size={17}/></span>मदत</NavLink>
           {user.isAdmin && <NavLink to="/admin" className={({ isActive }) => `flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 ${isActive ? 'bg-accent font-medium text-white shadow-lg' : 'hover:bg-white/10'}`}><span className="flex size-8 items-center justify-center rounded-lg bg-white/10">🛡️</span>Admin</NavLink>}
           <button className="mt-auto min-h-11 rounded-xl border border-white/20 px-3 py-2" onClick={onLogout}>⎋ {t('logout')}</button>
         </aside>}
@@ -99,7 +103,7 @@ function AppContent({ user, changeLanguage, onLogout, onAuthDone }: {
               </>}
             </nav>
           </aside>
-          <main className={['/login', '/register'].includes(location.pathname) ? 'w-full' : user && location.pathname === '/overview' ? 'w-full p-3 pb-24 sm:p-5 sm:pb-24 md:p-6' : location.pathname === '/' ? 'w-full p-4' : 'mx-auto w-full max-w-5xl p-4'}>
+          <main className={['/login', '/register'].includes(location.pathname) ? 'w-full' : user && location.pathname.startsWith('/events/') ? 'w-full p-0 pb-20 md:p-0' : user && location.pathname === '/overview' ? 'w-full p-3 pb-24 sm:p-5 sm:pb-24 md:p-6' : location.pathname === '/' ? 'w-full p-4' : 'mx-auto w-full max-w-5xl p-4'}>
         <Routes>
           <Route path="/" element={user ? <Navigate to="/overview" replace /> : <Landing />} />
           <Route path="/my-events" element={user ? <Events /> : <Navigate to="/login" />} />
@@ -112,9 +116,12 @@ function AppContent({ user, changeLanguage, onLogout, onAuthDone }: {
           <Route path="*" element={<Navigate to="/" />} />
         </Routes>
           </main>
-          {user && location.pathname === '/overview' && <nav aria-label={t('dashboard.mobileNavigation')} className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-2 border-t border-slate-200 bg-white/95 p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-[0_-4px_18px_rgba(15,23,42,0.08)] backdrop-blur md:hidden print:hidden">
-            <NavLink to="/overview" end className={({ isActive }) => `flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-xs font-semibold ${isActive ? 'bg-teal-100 text-accent' : 'text-slate-500'}`}><LayoutDashboard size={20} />{t('overview')}</NavLink>
-            <NavLink to="/my-events" className={({ isActive }) => `flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-xs font-semibold ${isActive ? 'bg-teal-100 text-accent' : 'text-slate-500'}`}><CalendarDays size={20} />{t('myEvents')}</NavLink>
+          {user && !['/login', '/register'].includes(location.pathname) && <nav aria-label="मुख्य नेव्हिगेशन" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-slate-700 bg-[#142a2d] px-1 pt-1 pb-[max(0.3rem,env(safe-area-inset-bottom))] text-slate-300 shadow-[0_-4px_18px_rgba(15,23,42,0.08)] md:hidden print:hidden">
+            <NavLink to="/overview" end className={({ isActive }) => `flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-[10px] font-semibold ${isActive ? 'bg-teal-100 text-accent' : ''}`}><LayoutDashboard size={19} />आढावा</NavLink>
+            <NavLink to="/my-events" className={({ isActive }) => `flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-[10px] font-semibold ${isActive || (location.pathname.startsWith('/events/') && activeEventTab !== 'team') ? 'bg-teal-100 text-accent' : ''}`}><CalendarDays size={19} />कार्यक्रम</NavLink>
+            <NavLink to={location.pathname.startsWith('/events/') ? `${location.pathname}?tab=ledger` : '/my-events'} className={() => `flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-[10px] font-semibold ${location.pathname.startsWith('/events/') && activeEventTab === 'ledger' ? 'bg-teal-100 text-accent' : ''}`}><BookOpen size={19} />व्यवहार वही</NavLink>
+            <NavLink to={location.pathname.startsWith('/events/') ? `${location.pathname}?tab=team` : '/my-events'} className={() => `flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-[9px] font-semibold ${location.pathname.startsWith('/events/') && activeEventTab === 'team' ? 'bg-teal-100 text-accent' : ''}`}><Users size={19} />सदस्य आणि अधिकार</NavLink>
+            <NavLink to="/overview#help" className="flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-[10px] font-semibold"><CircleHelp size={19} />मदत</NavLink>
           </nav>}
         </div>
       </div>

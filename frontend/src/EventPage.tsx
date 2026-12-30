@@ -1,8 +1,9 @@
-import { FormEvent, useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { FormEvent, useEffect, useMemo, useState } from 'react';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { api } from './api';
-import { Ledger, Overview, Vendors } from './Money';
+import EventWorkspace from './EventWorkspace';
+import { useMoney } from './Money';
 type Entry = { _id: string; kind: 'income' | 'expense'; party: string; phone?: string; category?: string; amount: number; payments: { amount: number; mode: string; date: string }[]; receiptNo?: number; cancelReason?: string };
 const paidOf = (e: Entry) => e.payments.reduce((n, p) => n + p.amount, 0);
 const paise = (v: string) => /^\d{1,10}(\.\d{1,2})?$/.test(v || '0') ? Math.round(Number(v || 0) * 100) : NaN;
@@ -13,22 +14,31 @@ export default function EventPage() {
   const { id } = useParams();
   const base = `/events/${id}`;
   const { t, i18n } = useTranslation();
+  const [params, setParams] = useSearchParams();
   const [event, setEvent] = useState<any>();
   const [data, setData] = useState<{ entries: Entry[]; summary: Record<string, number> | null }>({ entries: [], summary: null });
   const [members, setMembers] = useState<any[]>([]);
-  const [tab, setTab] = useState('overview');
+  const tab = params.get('tab') ?? 'overview';
   const [error, setError] = useState('');
   const [query, setQuery] = useState('');
   const [key, setKey] = useState(() => crypto.randomUUID());
   const [receipt, setReceipt] = useState<Entry>();
   const [busy, setBusy] = useState(false);
   const [color, setColor] = useState('#0f8b8d');
+  const [detail, setDetail] = useState<'income' | 'expense' | null>(null);
+  const [inviteOpen, setInviteOpen] = useState(false);
+  const [entryFormOpen, setEntryFormOpen] = useState(false);
+  const [inviteRole, setInviteRole] = useState('treasurer');
+  const [inviteError, setInviteError] = useState('');
+  const [copied, setCopied] = useState(false);
 
   const role: string = event?.myRole ?? '';
   const manager = ['owner', 'admin'].includes(role);
   const approver = manager || role === 'treasurer';
   const canAdd = (kind: string) => approver || role === 'accountant' || (role === 'collector' && kind === 'income');
   const money = (n: number) => new Intl.NumberFormat(`${i18n.language}-IN`, { style: 'currency', currency: 'INR' }).format(n / 100);
+  const setTab = (next: string) => { const p = new URLSearchParams(params); if (next === 'overview') p.delete('tab'); else p.set('tab', next); setParams(p, { replace: true }); setError(''); setEntryFormOpen(false); };
+  const moneyValue = useMoney();
 
   async function load() {
     const ev = await api(base); setEvent(ev);
@@ -37,10 +47,21 @@ export default function EventPage() {
   }
   const fail = (e: any) => setError(e.code ?? 'UNKNOWN');
   useEffect(() => { load().catch(fail); }, [id]);
+  useEffect(() => {
+    if (!detail && !inviteOpen) return;
+    const close = (e: KeyboardEvent) => { if (e.key === 'Escape') { setDetail(null); setInviteOpen(false); } };
+    window.addEventListener('keydown', close);
+    return () => window.removeEventListener('keydown', close);
+  }, [detail, inviteOpen]);
   async function run(action: () => Promise<unknown>) {
     setError(''); setBusy(true);
     try { await action(); await load(); } catch (e) { fail(e); }
     setBusy(false);
+  }
+  async function inviteMember(email: string, inviteRole: string) {
+    setBusy(true); setError('');
+    try { await api(`${base}/members`, 'POST', { email, role: inviteRole }); await load(); }
+    finally { setBusy(false); }
   }
   const values = (e: FormEvent<HTMLFormElement>) => { e.preventDefault(); return Object.fromEntries(new FormData(e.currentTarget) as any) as Record<string, string>; };
 
@@ -69,6 +90,26 @@ export default function EventPage() {
   const modeSelect = <label>{' '}<select name="mode" aria-label="mode">{MODES.map(m => <option key={m} value={m}>{t(`mode.${m}`)}</option>)}</select></label>;
   const input = (name: string, label: string) => <label>{t(label)}<input name={name} /></label>;
 
+  const methodTotal = (kind: Entry['kind'], mode: string) => data.entries.filter(e => e.kind === kind && !e.cancelReason).flatMap(e => e.payments).filter(p => p.mode === mode).reduce((n, p) => n + p.amount, 0);
+  const methodCount = (kind: Entry['kind'], mode: string) => data.entries.filter(e => e.kind === kind && !e.cancelReason).flatMap(e => e.payments).filter(p => p.mode === mode).length;
+  const detailRows = useMemo(() => {
+    if (!detail) return [];
+    return data.entries.filter(e => e.kind === detail && !e.cancelReason).flatMap(e => e.payments.map((p, i) => ({ entry: e, payment: p, index: i }))).filter(x => x.payment.mode === 'upi');
+  }, [data.entries, detail]);
+  const detailTotal = detailRows.reduce((n, x) => n + x.payment.amount, 0);
+  const openEntryDetail = (kind: Entry['kind']) => setDetail(kind);
+  const copyInviteLink = async () => {
+    const href = `${window.location.origin}${base}?tab=team`;
+    try { await navigator.clipboard.writeText(href); setCopied(true); window.setTimeout(() => setCopied(false), 1800); }
+    catch { setInviteError('कॉपी करता आली नाही. लिंक निवडून कॉपी करा.'); }
+  };
+  const sendInvite = (e: FormEvent<HTMLFormElement>) => {
+    const form = e.currentTarget, f = values(e);
+    if (!f.email.trim()) { setInviteError(t('errors.email')); return; }
+    setInviteError('');
+    run(async () => { await api(`${base}/members`, 'POST', { email: f.email, role: inviteRole }); form.reset(); setInviteOpen(false); });
+  };
+
   if (!event) return <p>{error ? t(`errors.${error}`, t('errors.UNKNOWN')) : t('loading')}</p>;
   if (receipt) return (
     <div>
@@ -87,56 +128,5 @@ export default function EventPage() {
       </div>
     </div>
   );
-  const closed = ['completed', 'archived'].includes(event.status);
-  const tabs = ['overview', ...(!['volunteer', 'viewer'].includes(role) ? ['income'] : []), ...(data.summary ? ['expense', 'ledger', 'vendors'] : []), ...(manager && event.scope !== 'personal' ? ['team'] : [])];
-  return (
-    <div className="space-y-4">
-      <div className="rounded-2xl bg-ink p-5 text-white"><Link to="/" className="text-haldi">{t('back')}</Link><h1 className="text-2xl font-bold">{event.name}</h1><p>{t(`status.${event.status}`)}</p></div>
-      <nav className="flex gap-2 overflow-x-auto">{tabs.map(x => <button key={x} onClick={() => { setTab(x); setError(''); }} className={`rounded-full px-4 py-2 ${tab === x ? 'bg-accent text-white' : 'bg-white'}`}>{t(x)}</button>)}</nav>
-      {error && <p role="alert" className="text-red-700">{t(`errors.${error}`, t('errors.UNKNOWN'))}</p>}
-
-      {tab === 'ledger' && data.summary && <Ledger entries={data.entries} summary={data.summary} />}
-      {tab === 'vendors' && data.summary && <Vendors entries={data.entries} />}
-      {tab === 'overview' && <>
-        {data.summary && <Overview entries={data.entries} summary={data.summary} target={event.target} />}
-        <div className="flex gap-3">
-          {data.summary && <button className="btn" onClick={exportCsv}>{t('export')}</button>}
-          {role === 'owner' && !closed && <button className="text-red-700" onClick={() => confirm(t('closeAsk')) && run(() => api(`${base}/close`, 'POST'))}>{t('close')}</button>}
-        </div>
-      </>}
-
-      {(tab === 'income' || tab === 'expense') && <>
-        {!closed && canAdd(tab) && <form key={tab} onSubmit={addEntry} className="panel grid gap-3 sm:grid-cols-3">
-          {input('party', 'party')}{input('phone', 'phone')}{input('category', 'note')}{input('total', 'total')}{input('paid', 'paidNow')}{modeSelect}
-          <button className="btn" disabled={busy}>{t('save')}</button>
-        </form>}
-        <input placeholder={t('search')} value={query} onChange={e => setQuery(e.target.value)} />
-        {data.entries.filter(e => e.kind === tab && `${e.party} ${e.category}`.toLowerCase().includes(query.toLowerCase())).map(e => {
-          const due = e.amount - paidOf(e);
-          return <div key={e._id} className={`panel space-y-2 ${e.cancelReason ? 'opacity-60' : ''}`}>
-            <p className="flex justify-between font-bold"><span>{e.party} {e.category && `(${e.category})`}</span><span>{money(e.amount)}</span></p>
-            <p>{e.cancelReason ? `${t('voided')}: ${e.cancelReason}` : `${t('paid')} ${money(paidOf(e))}, ${t('pending')} ${money(due)}`}</p>
-            {!e.cancelReason && <div className="flex flex-wrap items-center gap-3">
-              {due > 0 && !closed && canAdd(tab) && <form onSubmit={ev => pay(e, ev)} className="flex gap-2"><input name="amount" placeholder="₹" className="!w-28" />{modeSelect}<button className="btn" disabled={busy}>{t('pay')}</button></form>}
-              {e.receiptNo && <button className="text-accent underline" onClick={() => setReceipt(e)}>{t('receipt')}</button>}
-              {approver && !closed && <button className="text-red-700" onClick={() => { const reason = prompt(t('reason')); if (reason) run(() => api(`${base}/entries/${e._id}/cancel`, 'POST', { reason })); }}>{t('void')}</button>}
-            </div>}
-          </div>;
-        })}
-        {!data.entries.some(e => e.kind === tab) && <p className="panel">{t('empty')}</p>}
-      </>}
-
-      {tab === 'team' && manager && <>
-        <form onSubmit={e => { const f = values(e); run(() => api(`${base}/members`, 'POST', f)); }} className="panel grid gap-3 sm:grid-cols-3">
-          {input('email', 'email')}<label>{t('role')}<select name="role" defaultValue="collector">{ROLES.map(r => <option key={r} value={r}>{t(`role_.${r}`)}</option>)}</select></label>
-          <button className="btn self-end" disabled={busy}>{t('add')}</button>
-        </form>
-        <div className="panel"><div className="hidden overflow-x-auto md:block"><table className="w-full text-center"><thead><tr><th className="text-left">{t('role')}</th><th>{t('income')}</th><th>{t('expense')}</th><th>{t('team')}</th></tr></thead>
-          <tbody>{ROLES.map(r => <tr key={r} className="border-t border-slate-100"><td className="py-1 text-left">{t(`role_.${r}`)}</td>{[['admin','treasurer','accountant','collector'], ['admin','treasurer','accountant'], ['admin']].map((ok, i) => <td key={i}>{ok.includes(r) ? '✅' : '—'}</td>)}</tr>)}</tbody></table></div>
-          <div className="divide-y divide-slate-100 md:hidden">{ROLES.map(r => <article key={r} className="py-3 first:pt-0 last:pb-0"><h3 className="mb-2 font-semibold">{t(`role_.${r}`)}</h3><div className="grid grid-cols-3 gap-2 text-center text-xs"><span>{t('income')}<strong className="mt-1 block text-base">{['admin','treasurer','accountant','collector'].includes(r) ? '✓' : '—'}</strong></span><span>{t('expense')}<strong className="mt-1 block text-base">{['admin','treasurer','accountant'].includes(r) ? '✓' : '—'}</strong></span><span>{t('team')}<strong className="mt-1 block text-base">{r === 'admin' ? '✓' : '—'}</strong></span></div></article>)}</div>
-        </div>
-        {members.map(m => <p key={m._id} className="panel">{m.userId?.name} ({m.userId?.email}), {t(`role_.${m.role}`)}</p>)}
-      </>}
-    </div>
-  );
+  return <EventWorkspace id={id} event={event} entries={data.entries} summary={data.summary} members={members} role={role} tab={tab} onTab={setTab} error={error} busy={busy} onExport={exportCsv} onAdd={addEntry} onPay={pay} onCancel={(entry) => { const reason = prompt(t('reason')); if (reason && reason.trim().length >= 3) run(() => api(`${base}/entries/${entry._id}/cancel`, 'POST', { reason: reason.trim() })); }} onInvite={inviteMember} onReceipt={setReceipt} onClose={() => confirm(t('closeAsk')) && run(() => api(`${base}/close`, 'POST'))} />;
 }
