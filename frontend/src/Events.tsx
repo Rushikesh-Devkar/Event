@@ -1,6 +1,7 @@
 import { FormEvent, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router-dom';
+import { CalendarDays, Plus } from 'lucide-react';
 import { api } from './api';
 import { Art, TYPES } from './types';
 const ICONS: Record<string, string> = { ganesh: '🌺', navratri: '🪔', college: '🎓', birthday: '🎂', wedding: '💍', corporate: '💼', cultural: '🎭', community: '🤝', charity: '💛', custom: '📒' };
@@ -39,9 +40,9 @@ export default function Events() {
   );
   return (
     <>
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-ink p-5 text-white">
-        <div><h1 className="text-2xl font-bold">{t('myEvents')}</h1><p className="text-slate-300">{t('eventsHelp')}</p></div>
-        <button className="btn !bg-haldi !text-ink" onClick={() => { setOpen(!open); setError(''); }}>{open ? t('cancel') : `+ ${t('newEvent')}`}</button>
+      <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+        <div><h1 className="text-2xl font-bold">{t('myEvents')}</h1><p className="mt-1 text-sm text-slate-500 sm:text-base">{t('eventsHelp')}</p></div>
+        <button className="btn inline-flex min-h-11 w-full items-center justify-center gap-2 sm:w-auto" onClick={() => { setOpen(!open); setError(''); }}>{open ? t('cancel') : <><Plus size={18} />{t('newEvent')}</>}</button>
       </div>
       {error && <p role="alert" className="mb-3 text-red-700">{t(`errors.${error}`, t('errors.UNKNOWN'))} {!open && <button className="underline" onClick={load}>{t('retry')}</button>}</p>}
       {open && (
@@ -55,16 +56,19 @@ export default function Events() {
         </form>
       )}
       {!events ? !error && <p>{t('loading')}</p> : events.length === 0 ? <p className="panel">{t('noEvents')}</p> : (
-        <ul className="grid gap-3 sm:grid-cols-2">
+        <ul className="grid grid-cols-2 gap-3 sm:gap-4">
           {events.map(ev => (
-            <li key={ev._id} className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-              {TYPES[ev.category] ? <Art k={ev.category} className="h-36" /> : <div className="flex h-36 items-center justify-center bg-slate-200 text-6xl">{ICONS[ev.category]}</div>}
-              <div className="min-w-0 p-4">
-                <h2 className="truncate text-lg font-bold"><Link className="text-accent underline" to={`/events/${ev._id}`}>{ev.name}</Link></h2>
-                <p>{ev.scope === 'personal' ? `🔒 ${t('personal')}` : `👥 ${t('community')}`} · {t(`cat.${ev.category}`)} <span className="ml-1 rounded-full bg-amber-100 px-2 text-sm text-amber-900">{t(`status.${ev.status}`)}</span></p>
-                {(ev.startDate || ev.endDate) && <p className="text-slate-600">{[ev.startDate, ev.endDate].map(d => d ? date(d) : '…').join(' – ')}</p>}
-                {ev.venue && <p className="text-slate-600">{ev.venue}</p>}
-                <Link to={`/events/${ev._id}`} className="mt-3 block rounded-md border border-slate-200 py-2 text-center font-medium text-accent">{t('openEvent')} →</Link>
+            <li key={ev._id} className="min-w-0 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
+              <div className="relative">
+                {TYPES[ev.category] ? <Art k={ev.category} className="h-24 sm:h-32 lg:h-36" /> : <div className="flex h-24 items-center justify-center bg-slate-200 text-4xl sm:h-32 sm:text-6xl">{ICONS[ev.category]}</div>}
+                <span className="absolute right-2 top-2 max-w-[calc(100%-1rem)] truncate rounded-full bg-white/95 px-2 py-1 text-[10px] font-semibold text-slate-700 shadow-sm sm:text-xs">{t(`status.${ev.status}`)}</span>
+              </div>
+              <div className="min-w-0 p-2.5 sm:p-4">
+                <h2 className="truncate text-sm font-bold sm:text-lg"><Link className="text-ink hover:text-accent" to={`/events/${ev._id}`}>{ev.name}</Link></h2>
+                <p className="truncate text-[11px] text-slate-500 sm:text-sm">{t(`cat.${ev.category}`)} · {ev.scope === 'personal' ? t('personal') : t('community')}</p>
+                {(ev.startDate || ev.endDate) && <p className="mt-2 flex min-w-0 items-start gap-1.5 text-[10px] leading-4 text-slate-600 sm:text-xs"><CalendarDays size={13} className="mt-0.5 shrink-0" /><span className="line-clamp-2">{[ev.startDate, ev.endDate].map(d => d ? date(d) : '…').join(' – ')}</span></p>}
+                {ev.venue && <p className="mt-1 truncate text-[10px] text-slate-600 sm:text-xs">{ev.venue}</p>}
+                <Link to={`/events/${ev._id}`} className="mt-2 block truncate rounded-md border border-slate-200 px-1 py-2 text-center text-[11px] font-semibold text-accent sm:mt-3 sm:text-sm">{t('openEvent')} →</Link>
               </div>
             </li>
           ))}
