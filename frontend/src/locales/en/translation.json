@@ -138,6 +138,28 @@
  "target": "Collection target",
  "targetInput": "Collection target (₹)",
  "week": "Last 7 days",
+ "dashboard": {
+  "statistics": "Dashboard statistics",
+  "todayHint": "Payments received today",
+  "recordCount": "{{count}} entries",
+  "complete": "complete",
+  "goalSuffix": "goal",
+  "dailyIncome": "Collections by day",
+  "sevenDayTotal": "7-day total",
+  "incomeExpense": "Income and expenses",
+  "dailyComparison": "Daily totals (last 7 days)",
+  "taskList": "Task list",
+  "taskCount": "{{done}} of {{count}} complete",
+  "done": "Done",
+  "todayTag": "Today",
+  "mobileNavigation": "Main navigation",
+  "tasks": {
+   "confirmVenue": "Confirm the venue and sound-system receipts",
+   "checkContributions": "Prepare the volunteer list",
+   "sendUpdate": "Message members with pending contributions",
+   "reviewExpenses": "Review lighting and decoration bills"
+  }
+ },
  "ledger": "Ledger",
  "vendors": "Vendors",
  "openEvent": "Open event",

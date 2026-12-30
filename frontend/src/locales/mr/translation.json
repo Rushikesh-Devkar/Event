@@ -138,6 +138,28 @@
  "target": "जमा लक्ष्य",
  "targetInput": "जमा लक्ष्य (₹)",
  "week": "गेले ७ दिवस",
+ "dashboard": {
+  "statistics": "आढावा आकडेवारी",
+  "todayHint": "आज मिळालेले पैसे",
+  "recordCount": "{{count}} नोंदी",
+  "complete": "झाले",
+  "goalSuffix": "पैकी",
+  "dailyIncome": "रोज जमा झालेले पैसे",
+  "sevenDayTotal": "७ दिवसांची एकूण",
+  "incomeExpense": "जमा आणि खर्च",
+  "dailyComparison": "रोजचा हिशोब (गेले ७ दिवस)",
+  "taskList": "कामांची यादी",
+  "taskCount": "{{done}} पैकी {{count}} झाले",
+  "done": "झाले",
+  "todayTag": "आज",
+  "mobileNavigation": "मुख्य नेव्हिगेशन",
+  "tasks": {
+   "confirmVenue": "मंडप आणि साउंडची पावती तपासणे",
+   "checkContributions": "स्वयंसेवकांची यादी तयार करणे",
+   "sendUpdate": "बाकी राहिलेल्यांना WhatsApp मेसेज पाठवणे",
+   "reviewExpenses": "लाईट आणि सजावटीची बिले तपासणे"
+  }
+ },
  "ledger": "व्यवहार वही",
  "vendors": "विक्रेते",
  "openEvent": "कार्यक्रम उघडा",

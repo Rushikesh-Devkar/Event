@@ -138,6 +138,28 @@
  "target": "आय लक्ष्य",
  "targetInput": "आय लक्ष्य (₹)",
  "week": "पिछले 7 दिन",
+ "dashboard": {
+  "statistics": "डैशबोर्ड आँकड़े",
+  "todayHint": "आज प्राप्त भुगतान",
+  "recordCount": "{{count}} प्रविष्टियाँ",
+  "complete": "पूरा",
+  "goalSuffix": "लक्ष्य",
+  "dailyIncome": "प्रतिदिन जमा",
+  "sevenDayTotal": "७ दिनों का कुल",
+  "incomeExpense": "जमा और खर्च",
+  "dailyComparison": "दैनिक हिसाब (पिछले ७ दिन)",
+  "taskList": "कामों की सूची",
+  "taskCount": "{{count}} में से {{done}} पूरे",
+  "done": "हो गया",
+  "todayTag": "आज",
+  "mobileNavigation": "मुख्य नेविगेशन",
+  "tasks": {
+   "confirmVenue": "मंडप और साउंड की रसीद जाँचें",
+   "checkContributions": "स्वयंसेवकों की सूची तैयार करें",
+   "sendUpdate": "बाकी योगदान के लिए सदस्यों को संदेश भेजें",
+   "reviewExpenses": "लाइट और सजावट के बिल जाँचें"
+  }
+ },
  "ledger": "लेन-देन बही",
  "vendors": "विक्रेता",
  "openEvent": "आयोजन खोलें",

@@ -2,7 +2,7 @@ import { lazy, StrictMode, Suspense, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Link, NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Menu, X } from 'lucide-react';
+import { CalendarDays, LayoutDashboard, Menu, X } from 'lucide-react';
 import i18n from './i18n';
 import './index.css';
 import { api, refresh } from './api';
@@ -10,10 +10,10 @@ import TypePage from './TypePage';
 import Landing from './Landing';
 import AuthPage from './AuthPage';
 import EventPage from './EventPage';
-import Dashboard from './Dashboard';
 import Events from './Events';
 
 const Admin = lazy(() => import('./Admin'));
+const Dashboard = lazy(() => import('./Dashboard'));
 
 function App() {
   const { t } = useTranslation();
@@ -56,8 +56,9 @@ function AppContent({ user, changeLanguage, onLogout, onAuthDone }: {
       <div className={user ? 'min-h-screen md:flex' : 'min-h-screen'}>
         {user && <aside className="hidden bg-gradient-to-b from-ink to-slate-900 p-3 text-slate-300 md:sticky md:top-0 md:flex md:h-screen md:w-60 md:shrink-0 md:flex-col md:items-stretch print:hidden">
           <Link to="/" className="mr-2 flex items-center text-white md:mb-6" aria-label="EventKhata"><img src="/eventkhata-logo.svg" alt="EventKhata" className="h-11 w-auto max-w-[190px] rounded-lg bg-white p-1" /></Link>
-          {[['/overview', '📊', t('overview')], ['/my-events', '📅', t('myEvents')], ...(user.isAdmin ? [['/admin', '🛡️', 'Admin']] : [])].map(([to, icon, label]) =>
-            <NavLink key={to} to={to} end className={({ isActive }) => `flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 ${isActive ? 'bg-accent font-medium text-white shadow-lg' : 'hover:bg-white/10'}`}><span className="flex size-8 items-center justify-center rounded-lg bg-white/10">{icon}</span>{label}</NavLink>)}
+          <NavLink to="/overview" end className={({ isActive }) => `flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 ${isActive ? 'bg-accent font-medium text-white shadow-lg' : 'hover:bg-white/10'}`}><span className="flex size-8 items-center justify-center rounded-lg bg-white/10"><LayoutDashboard size={17} /></span>{t('overview')}</NavLink>
+          <NavLink to="/my-events" end className={({ isActive }) => `flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 ${isActive ? 'bg-accent font-medium text-white shadow-lg' : 'hover:bg-white/10'}`}><span className="flex size-8 items-center justify-center rounded-lg bg-white/10"><CalendarDays size={17} /></span>{t('myEvents')}</NavLink>
+          {user.isAdmin && <NavLink to="/admin" className={({ isActive }) => `flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 ${isActive ? 'bg-accent font-medium text-white shadow-lg' : 'hover:bg-white/10'}`}><span className="flex size-8 items-center justify-center rounded-lg bg-white/10">🛡️</span>Admin</NavLink>}
           <button className="mt-auto min-h-11 rounded-xl border border-white/20 px-3 py-2" onClick={onLogout}>⎋ {t('logout')}</button>
         </aside>}
         <div className="min-w-0 flex-1">
@@ -70,7 +71,7 @@ function AppContent({ user, changeLanguage, onLogout, onAuthDone }: {
             </nav>}
             <label className="flex shrink-0 items-center gap-1">🌐<select aria-label={t('language')} className="!w-auto !max-w-[108px] !rounded-full !px-2 text-sm md:!max-w-none md:!px-3" value={i18n.language} onChange={e => changeLanguage(e.target.value)}>
               <option value="mr">मराठी</option><option value="en">English</option><option value="hi">हिन्दी</option></select></label>
-            {user ? <span className="hidden max-w-48 items-center gap-2 truncate rounded-full bg-slate-100 py-1 pl-1 pr-3 md:flex"><span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-accent font-bold text-white">{user.name[0]}</span>{user.name}</span>
+            {user ? <span className="flex max-w-10 items-center gap-2 truncate rounded-full bg-slate-100 py-1 pl-1 pr-1 md:max-w-48 md:pr-3"><span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-teal-100 font-bold text-teal-800">{user.name[0]}</span><span className="hidden truncate md:inline">{user.name}</span></span>
               : <><Link to="/login" className="hidden md:inline-flex">{t('login')}</Link><Link to="/register" className="btn hidden !min-h-11 md:inline-flex">{t('register')}</Link></>}
             <button type="button" className="flex size-11 shrink-0 items-center justify-center rounded-lg text-slate-700 hover:bg-slate-100 md:hidden" aria-label={t(mobileNavOpen ? 'admin.closeNavigation' : 'admin.openNavigation')} aria-expanded={mobileNavOpen} aria-controls="mobile-navigation" onClick={() => setMobileNavOpen(open => !open)}>
               {mobileNavOpen ? <X size={21} /> : <Menu size={21} />}
@@ -97,18 +98,22 @@ function AppContent({ user, changeLanguage, onLogout, onAuthDone }: {
               </>}
             </nav>
           </aside>
-          <main className={['/login', '/register'].includes(location.pathname) ? 'w-full' : location.pathname === '/' ? 'w-full p-4' : 'mx-auto w-full max-w-5xl p-4'}>
+          <main className={['/login', '/register'].includes(location.pathname) ? 'w-full' : user && location.pathname === '/overview' ? 'w-full p-3 pb-24 sm:p-5 sm:pb-24 md:p-6' : location.pathname === '/' ? 'w-full p-4' : 'mx-auto w-full max-w-5xl p-4'}>
         <Routes>
-          <Route path="/" element={<Landing loggedIn={!!user} />} />
+          <Route path="/" element={user ? <Navigate to="/overview" replace /> : <Landing />} />
           <Route path="/my-events" element={user ? <Events /> : <Navigate to="/login" />} />
-          <Route path="/overview" element={user ? <Dashboard /> : <Navigate to="/login" />} />
+          <Route path="/overview" element={user ? <Suspense fallback={<p className="p-2 text-sm text-slate-500">{t('loading')}</p>}><Dashboard userId={user.email} /></Suspense> : <Navigate to="/login" />} />
           <Route path="/events/:id" element={user ? <EventPage /> : <Navigate to="/login" />} />
           <Route path="/types/:key" element={<TypePage loggedIn={!!user} />} />
-          <Route path="/login" element={user ? <Navigate to={user.isAdmin ? '/admin' : '/'} /> : <AuthPage key="login" onDone={onAuthDone} onLanguageChange={changeLanguage} />} />
+          <Route path="/login" element={user ? <Navigate to={user.isAdmin ? '/admin' : '/overview'} replace /> : <AuthPage key="login" onDone={onAuthDone} onLanguageChange={changeLanguage} />} />
           <Route path="/register" element={user ? <Navigate to="/" /> : <AuthPage key="register" isRegister onDone={onAuthDone} onLanguageChange={changeLanguage} />} />
           <Route path="*" element={<Navigate to="/" />} />
         </Routes>
           </main>
+          {user && location.pathname === '/overview' && <nav aria-label={t('dashboard.mobileNavigation')} className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-2 border-t border-slate-200 bg-white/95 p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-[0_-4px_18px_rgba(15,23,42,0.08)] backdrop-blur md:hidden print:hidden">
+            <NavLink to="/overview" end className={({ isActive }) => `flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-xs font-semibold ${isActive ? 'bg-teal-100 text-accent' : 'text-slate-500'}`}><LayoutDashboard size={20} />{t('overview')}</NavLink>
+            <NavLink to="/my-events" className={({ isActive }) => `flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-xs font-semibold ${isActive ? 'bg-teal-100 text-accent' : 'text-slate-500'}`}><CalendarDays size={20} />{t('myEvents')}</NavLink>
+          </nav>}
         </div>
       </div>
   );
