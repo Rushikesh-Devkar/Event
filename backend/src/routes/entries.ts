@@ -39,12 +39,13 @@ router.get('/entries', requirePermission('event:view'), async (_req, res) => {
 router.post('/entries', requirePermission('event:view'), async (req, res) => {
   open(res);
   const b = z.object({ kind: z.enum(['income', 'expense']), party: z.string().trim().min(1).max(120), phone: z.string().max(15).optional(),
-    category: z.string().max(60).optional(), amount, paid: z.number().int().min(0), mode, requestKey: z.string().uuid() })
+    category: z.string().max(60).optional(), address: z.string().max(240).optional(), description: z.string().max(500).optional(),
+    referenceNo: z.string().max(80).optional(), entryDate: z.coerce.date().optional(), amount, paid: z.number().int().min(0), mode, requestKey: z.string().uuid() })
     .refine(x => x.paid <= x.amount, { message: 'Paid exceeds total', path: ['paid'] }).parse(req.body);
   if (!can(res, `${b.kind}:add`)) throw new AppError(403, 'FORBIDDEN', 'Not allowed');
   const { paid, mode: m, ...data } = b;
   const eventId = res.locals.event._id, userId = res.locals.userId;
-  let entry = await Entry.create({ ...data, eventId, createdBy: userId, payments: paid ? [{ amount: paid, mode: m, by: userId }] : [] });
+  let entry = await Entry.create({ ...data, eventId, createdBy: userId, payments: paid ? [{ amount: paid, mode: m, by: userId, ...(data.entryDate && { date: data.entryDate }) }] : [] });
   if (entry.kind === 'income' && paid) { entry.receiptNo = await nextReceipt(eventId); await entry.save(); }
   res.status(201).json({ success: true, data: entry });
 });

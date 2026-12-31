@@ -71,7 +71,7 @@ export default function EventPage() {
     if (!f.party.trim()) return setError('required');
     if (!(amount > 0) || !(paid >= 0 && paid <= amount)) return setError('amount');
     run(async () => {
-      await api(`${base}/entries`, 'POST', { kind: tab, party: f.party, phone: f.phone, category: f.category, amount, paid, mode: f.mode, requestKey: key });
+      await api(`${base}/entries`, 'POST', { kind: f.kind || tab, party: f.party, phone: f.phone, category: f.category, address: f.address, description: f.description, referenceNo: f.referenceNo, ...(f.entryDate && { entryDate: f.entryDate }), amount, paid, mode: f.mode, requestKey: key });
       form.reset(); setKey(crypto.randomUUID());
     });
   }
@@ -128,5 +128,5 @@ export default function EventPage() {
       </div>
     </div>
   );
-  return <EventWorkspace id={id} event={event} entries={data.entries} summary={data.summary} members={members} role={role} tab={tab} onTab={setTab} error={error} busy={busy} onExport={exportCsv} onAdd={addEntry} onPay={pay} onCancel={(entry) => { const reason = prompt(t('reason')); if (reason && reason.trim().length >= 3) run(() => api(`${base}/entries/${entry._id}/cancel`, 'POST', { reason: reason.trim() })); }} onInvite={inviteMember} onReceipt={setReceipt} onClose={() => confirm(t('closeAsk')) && run(() => api(`${base}/close`, 'POST'))} />;
+  return <EventWorkspace id={id} event={event} enhanced={event.category !== 'birthday'} entries={data.entries} summary={data.summary} members={members} role={role} tab={tab} onTab={setTab} error={error} busy={busy} onExport={exportCsv} onAdd={addEntry} onPay={pay} onCancel={(entry) => { const reason = prompt(t('reason')); if (reason && reason.trim().length >= 3) run(() => api(`${base}/entries/${entry._id}/cancel`, 'POST', { reason: reason.trim() })); }} onInvite={inviteMember} onReceipt={setReceipt} onClose={() => confirm(t('closeAsk')) && run(() => api(`${base}/close`, 'POST'))} />;
 }
