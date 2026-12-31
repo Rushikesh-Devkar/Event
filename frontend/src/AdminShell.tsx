@@ -83,11 +83,12 @@ export default function AdminShell({ title, name, email, search, onSearch, onLog
             <input aria-label={t('admin.searchPage')} type="search" placeholder={t('admin.searchPage')} value={search} onChange={event => onSearch(event.target.value)}
               className="!h-10 !w-full !rounded-lg !border-slate-200 !bg-slate-50 !py-2 !pl-9 !pr-3 text-sm placeholder:text-slate-400 focus:!border-indigo-400 focus:!bg-white focus:!ring-2 focus:!ring-indigo-100" />
           </label>
-          <button type="button" onClick={() => void onLanguageChange(i18n.language.startsWith('mr') ? 'en' : 'mr')}
-            aria-label={t(i18n.language.startsWith('mr') ? 'admin.switchToEnglish' : 'admin.switchToMarathi')}
-            className="h-9 shrink-0 rounded-lg border border-slate-200 px-3 text-sm font-medium text-slate-700 transition-colors hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-700">
-            {i18n.language.startsWith('mr') ? 'English' : 'मराठी'}
-          </button>
+          <label className="sr-only" htmlFor="admin-language">{t('language')}</label>
+          <select id="admin-language" aria-label={t('language')} value={i18n.language}
+            onChange={event => void onLanguageChange(event.target.value)}
+            className="h-9 max-w-28 shrink-0 rounded-lg border border-slate-200 px-2 text-sm font-medium text-slate-700 transition-colors hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-700">
+            <option value="mr">मराठी</option><option value="hi">हिन्दी</option><option value="en">English</option>
+          </select>
           <details className="group relative">
             <summary className="flex cursor-pointer list-none items-center gap-2 rounded-xl p-1.5 hover:bg-slate-100">
               <span className="flex size-9 items-center justify-center rounded-full bg-indigo-100 text-xs font-semibold text-indigo-700">{initials || 'AD'}</span>

@@ -190,9 +190,9 @@ export default function AuthPage({ isRegister, onDone, onLanguageChange }: { isR
             <div className="mt-3 flex justify-center gap-5 text-xs">
               <span>{t('landing.footerSupport')}</span>
               <span>·</span>
-              <span>बिल</span>
+              <span>{t('ledger')}</span>
               <span>·</span>
-              <span>मदत</span>
+              <span>{t('eventUi.help')}</span>
             </div>
           </footer>
         </div>

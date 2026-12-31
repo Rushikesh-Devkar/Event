@@ -80,15 +80,15 @@ export function Vendors({ entries, onDocument }: { entries: Entry[]; onDocument?
   if (!list.size) return <p className="panel">{t('empty')}</p>;
   return (
     <div className="panel">
-      <div className="hidden overflow-x-auto md:block"><table className="w-full text-left vendor-table"><thead><tr className="text-slate-500"><th>विक्रेता</th><th>काम</th><th>पद्धत</th><th>दिले</th><th>बाकी</th><th>दस्तऐवज</th></tr></thead>
-        <tbody>{[...list.values()].map(v => <tr key={v.name} className="border-t border-slate-100"><td className="py-3"><strong>{v.name}</strong>{v.phone&&<small className="block text-slate-500">{v.phone}</small>}</td><td>{v.work || '—'}</td><td>{v.mode === '—' ? '—' : t(`mode.${v.mode}`)}</td><td>{money(v.paid)}</td><td className={v.due ? 'text-red-700' : ''}>{money(v.due)}</td><td><div className="vendor-doc-buttons"><button onClick={()=>onDocument?.(v.last)}><FileText size={15}/>बिल पहा</button><button onClick={()=>onDocument?.(v.last)}><ReceiptText size={15}/>पावती पहा</button></div></td></tr>)}</tbody></table>
+      <div className="hidden overflow-x-auto md:block"><table className="w-full text-left vendor-table"><thead><tr className="text-slate-500"><th>{t('eventUi.vendor')}</th><th>{t('eventUi.work')}</th><th>{t('eventUi.paymentMethod')}</th><th>{t('paid')}</th><th>{t('pending')}</th><th>{t('eventUi.documents')}</th></tr></thead>
+        <tbody>{[...list.values()].map(v => <tr key={v.name} className="border-t border-slate-100"><td className="py-3"><strong>{v.name}</strong>{v.phone&&<small className="block text-slate-500">{v.phone}</small>}</td><td>{v.work || '—'}</td><td>{v.mode === '—' ? '—' : t(`mode.${v.mode}`)}</td><td>{money(v.paid)}</td><td className={v.due ? 'text-red-700' : ''}>{money(v.due)}</td><td><div className="vendor-doc-buttons"><button onClick={()=>onDocument?.(v.last)}><FileText size={15}/>{t('eventUi.viewBill')}</button><button onClick={()=>onDocument?.(v.last)}><ReceiptText size={15}/>{t('eventUi.viewReceipt')}</button></div></td></tr>)}</tbody></table>
       </div>
       <div className="divide-y divide-slate-100 md:hidden vendor-cards">{[...list.values()].map(v => <article key={v.name} className="space-y-2 py-3 first:pt-0 last:pb-0">
         <h3 className="break-words font-semibold">{v.name}</h3>
         <p className="break-words text-sm text-slate-500">{v.work || '—'} · {v.mode === '—' ? '—' : t(`mode.${v.mode}`)}</p>
         {v.phone && <p className="break-all text-sm text-slate-500">{t('phone')}: {v.phone}</p>}
         <div className="grid grid-cols-2 gap-3 text-sm"><p className="break-words"><span className="block text-slate-500">{t('paid')}</span><strong>{money(v.paid)}</strong></p><p className="break-words"><span className="block text-slate-500">{t('pending')}</span><strong className={v.due ? 'text-red-700' : ''}>{money(v.due)}</strong></p></div>
-        <div className="vendor-doc-buttons"><button onClick={()=>onDocument?.(v.last)}><FileText size={15}/>बिल पहा</button><button onClick={()=>onDocument?.(v.last)}><ReceiptText size={15}/>पावती पहा</button></div>
+        <div className="vendor-doc-buttons"><button onClick={()=>onDocument?.(v.last)}><FileText size={15}/>{t('eventUi.viewBill')}</button><button onClick={()=>onDocument?.(v.last)}><ReceiptText size={15}/>{t('eventUi.viewReceipt')}</button></div>
       </article>)}</div>
     </div>
   );

@@ -48,6 +48,7 @@ function AppContent({ user, changeLanguage, onLogout, onAuthDone }: {
 }) {
   const { t } = useTranslation();
   const location = useLocation();
+  const isLandingPage = location.pathname === '/';
   const activeEventTab = new URLSearchParams(location.search).get('tab');
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   useEffect(() => setMobileNavOpen(false), [location.pathname]);
@@ -55,21 +56,21 @@ function AppContent({ user, changeLanguage, onLogout, onAuthDone }: {
     return user?.isAdmin ? <Suspense fallback={<p className="p-6 text-sm text-slate-500">{t('admin.adminConsole')}…</p>}><Admin onLogout={onLogout} onLanguageChange={changeLanguage} user={user} /></Suspense> : <Navigate to="/" replace />;
   }
   return (
-      <div className={user ? 'min-h-screen md:flex' : 'min-h-screen'}>
-        {user && <aside className="hidden bg-gradient-to-b from-ink to-slate-900 p-3 text-slate-300 md:sticky md:top-0 md:flex md:h-screen md:w-60 md:shrink-0 md:flex-col md:items-stretch print:hidden">
+      <div className={user && !isLandingPage ? 'min-h-screen md:flex' : 'min-h-screen'}>
+        {user && !isLandingPage && <aside className="hidden bg-gradient-to-b from-ink to-slate-900 p-3 text-slate-300 md:sticky md:top-0 md:flex md:h-screen md:w-60 md:shrink-0 md:flex-col md:items-stretch print:hidden">
           <Link to="/" className="mr-2 flex items-center text-white md:mb-6" aria-label="EventKhata"><img src="/eventkhata-logo.svg" alt="EventKhata" className="h-11 w-auto max-w-[190px] rounded-lg bg-white p-1" /></Link>
-          <NavLink to="/overview" end className={({ isActive }) => `flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 ${isActive ? 'bg-accent font-medium text-white shadow-lg' : 'hover:bg-white/10'}`}><span className="flex size-8 items-center justify-center rounded-lg bg-white/10"><LayoutDashboard size={17} /></span>आढावा</NavLink>
-          <NavLink to="/my-events" className={({ isActive }) => `flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 ${isActive || (location.pathname.startsWith('/events/') && activeEventTab !== 'team') ? 'bg-accent font-medium text-white shadow-lg' : 'hover:bg-white/10'}`}><span className="flex size-8 items-center justify-center rounded-lg bg-white/10"><CalendarDays size={17} /></span>माझे कार्यक्रम</NavLink>
-          <NavLink to={location.pathname.startsWith('/events/') ? `${location.pathname}?tab=ledger` : '/my-events'} className={() => `flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 ${location.pathname.startsWith('/events/') && activeEventTab === 'ledger' ? 'bg-accent font-medium text-white shadow-lg' : 'hover:bg-white/10'}`}><span className="flex size-8 items-center justify-center rounded-lg bg-white/10"><BookOpen size={17} /></span>व्यवहार वही</NavLink>
-          <NavLink to={location.pathname.startsWith('/events/') ? `${location.pathname}?tab=team` : '/my-events'} className={() => `flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 ${location.pathname.startsWith('/events/') && activeEventTab === 'team' ? 'bg-accent font-medium text-white shadow-lg' : 'hover:bg-white/10'}`}><span className="flex size-8 items-center justify-center rounded-lg bg-white/10"><Users size={17} /></span>सदस्य आणि अधिकार</NavLink>
-          <NavLink to="/overview#help" className="flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 hover:bg-white/10"><span className="flex size-8 items-center justify-center rounded-lg bg-white/10"><CircleHelp size={17}/></span>मदत</NavLink>
+          <NavLink to="/overview" end className={({ isActive }) => `flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 ${isActive ? 'bg-accent font-medium text-white shadow-lg' : 'hover:bg-white/10'}`}><span className="flex size-8 items-center justify-center rounded-lg bg-white/10"><LayoutDashboard size={17} /></span>{t('overview')}</NavLink>
+          <NavLink to="/my-events" className={({ isActive }) => `flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 ${isActive || (location.pathname.startsWith('/events/') && activeEventTab !== 'team') ? 'bg-accent font-medium text-white shadow-lg' : 'hover:bg-white/10'}`}><span className="flex size-8 items-center justify-center rounded-lg bg-white/10"><CalendarDays size={17} /></span>{t('myEvents')}</NavLink>
+          <NavLink to={location.pathname.startsWith('/events/') ? `${location.pathname}?tab=ledger` : '/my-events'} className={() => `flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 ${location.pathname.startsWith('/events/') && activeEventTab === 'ledger' ? 'bg-accent font-medium text-white shadow-lg' : 'hover:bg-white/10'}`}><span className="flex size-8 items-center justify-center rounded-lg bg-white/10"><BookOpen size={17} /></span>{t('ledger')}</NavLink>
+          <NavLink to={location.pathname.startsWith('/events/') ? `${location.pathname}?tab=team` : '/my-events'} className={() => `flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 ${location.pathname.startsWith('/events/') && activeEventTab === 'team' ? 'bg-accent font-medium text-white shadow-lg' : 'hover:bg-white/10'}`}><span className="flex size-8 items-center justify-center rounded-lg bg-white/10"><Users size={17} /></span>{t('eventUi.membersAndRoles')}</NavLink>
+          <NavLink to="/overview#help" className="flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 hover:bg-white/10"><span className="flex size-8 items-center justify-center rounded-lg bg-white/10"><CircleHelp size={17}/></span>{t('eventUi.help')}</NavLink>
           {user.isAdmin && <NavLink to="/admin" className={({ isActive }) => `flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 ${isActive ? 'bg-accent font-medium text-white shadow-lg' : 'hover:bg-white/10'}`}><span className="flex size-8 items-center justify-center rounded-lg bg-white/10">🛡️</span>Admin</NavLink>}
           <button className="mt-auto min-h-11 rounded-xl border border-white/20 px-3 py-2" onClick={onLogout}>⎋ {t('logout')}</button>
         </aside>}
         <div className="min-w-0 flex-1">
           {!['/login', '/register'].includes(location.pathname) && <header className="sticky top-0 z-30 flex h-16 flex-nowrap items-center justify-end gap-2 border-b border-slate-200 bg-white px-3 py-2 shadow-sm print:hidden md:h-auto md:flex-wrap md:gap-3 md:px-4 md:py-3">
-            <Link to="/" className={`mr-auto flex min-w-0 items-center ${user ? 'md:hidden' : ''}`} aria-label="EventKhata"><img src="/eventkhata-logo.svg" alt="EventKhata" className="h-9 w-auto max-w-[150px]" /></Link>
-            {!user && location.pathname === '/' && <nav className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-7 md:flex" aria-label={t('landing.footerNavigation')}>
+            <Link to="/" className={`mr-auto flex min-w-0 items-center ${user && !isLandingPage ? 'md:hidden' : ''}`} aria-label="EventKhata"><img src="/eventkhata-logo.svg" alt="EventKhata" className="h-9 w-auto max-w-[150px]" /></Link>
+            {isLandingPage && <nav className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-7 md:flex" aria-label={t('landing.footerNavigation')}>
               <a href="#features" className="text-sm font-medium text-slate-700 hover:text-accent">{t('landing.navFeatures')}</a>
               <a href="#events" className="text-sm font-medium text-slate-700 hover:text-accent">{t('landing.navEvents')}</a>
               <a href="#how-it-works" className="text-sm font-medium text-slate-700 hover:text-accent">{t('landing.navHow')}</a>
@@ -89,7 +90,7 @@ function AppContent({ user, changeLanguage, onLogout, onAuthDone }: {
               <button type="button" className="flex size-11 items-center justify-center rounded-lg hover:bg-white/10" aria-label={t('admin.closeNavigation')} onClick={() => setMobileNavOpen(false)}><X size={20} /></button>
             </div>
             <nav className="flex flex-col gap-1" aria-label={t('landing.footerNavigation')}>
-              {user ? <>
+              {user && !isLandingPage ? <>
                 <NavLink to="/overview" end onClick={() => setMobileNavOpen(false)} className={({ isActive }) => `min-h-11 rounded-lg px-3 py-2 ${isActive ? 'bg-accent font-medium text-white' : 'hover:bg-white/10'}`}>{t('overview')}</NavLink>
                 <NavLink to="/my-events" end onClick={() => setMobileNavOpen(false)} className={({ isActive }) => `min-h-11 rounded-lg px-3 py-2 ${isActive ? 'bg-accent font-medium text-white' : 'hover:bg-white/10'}`}>{t('myEvents')}</NavLink>
                 {user.isAdmin && <NavLink to="/admin" onClick={() => setMobileNavOpen(false)} className="min-h-11 rounded-lg px-3 py-2 hover:bg-white/10">Admin</NavLink>}
@@ -98,14 +99,18 @@ function AppContent({ user, changeLanguage, onLogout, onAuthDone }: {
                 <Link to="/#features" onClick={() => setMobileNavOpen(false)} className="min-h-11 rounded-lg px-3 py-2 hover:bg-white/10">{t('landing.navFeatures')}</Link>
                 <Link to="/#events" onClick={() => setMobileNavOpen(false)} className="min-h-11 rounded-lg px-3 py-2 hover:bg-white/10">{t('landing.navEvents')}</Link>
                 <Link to="/#how-it-works" onClick={() => setMobileNavOpen(false)} className="min-h-11 rounded-lg px-3 py-2 hover:bg-white/10">{t('landing.navHow')}</Link>
-                <Link to="/login" onClick={() => setMobileNavOpen(false)} className="mt-3 min-h-11 rounded-lg px-3 py-2 hover:bg-white/10">{t('login')}</Link>
-                <Link to="/register" onClick={() => setMobileNavOpen(false)} className="min-h-11 rounded-lg bg-accent px-3 py-2 font-semibold text-white">{t('landing.startFree')}</Link>
+                {user
+                  ? <Link to="/overview" onClick={() => setMobileNavOpen(false)} className="mt-3 min-h-11 rounded-lg px-3 py-2 hover:bg-white/10">{t('overview')}</Link>
+                  : <>
+                    <Link to="/login" onClick={() => setMobileNavOpen(false)} className="mt-3 min-h-11 rounded-lg px-3 py-2 hover:bg-white/10">{t('login')}</Link>
+                    <Link to="/register" onClick={() => setMobileNavOpen(false)} className="min-h-11 rounded-lg bg-accent px-3 py-2 font-semibold text-white">{t('landing.startFree')}</Link>
+                  </>}
               </>}
             </nav>
           </aside>
           <main className={['/login', '/register'].includes(location.pathname) ? 'w-full' : user && location.pathname.startsWith('/events/') ? 'w-full p-0 pb-20 md:p-0' : user && location.pathname === '/overview' ? 'w-full p-3 pb-24 sm:p-5 sm:pb-24 md:p-6' : location.pathname === '/' ? 'w-full p-4' : 'mx-auto w-full max-w-5xl p-4'}>
         <Routes>
-          <Route path="/" element={user ? <Navigate to="/overview" replace /> : <Landing />} />
+          <Route path="/" element={<Landing loggedIn={!!user} />} />
           <Route path="/my-events" element={user ? <Events /> : <Navigate to="/login" />} />
           <Route path="/overview" element={user ? <Suspense fallback={<p className="p-2 text-sm text-slate-500">{t('loading')}</p>}><Dashboard userId={user.email} /></Suspense> : <Navigate to="/login" />} />
           <Route path="/events/:id" element={user ? <EventPage /> : <Navigate to="/login" />} />
@@ -116,12 +121,12 @@ function AppContent({ user, changeLanguage, onLogout, onAuthDone }: {
           <Route path="*" element={<Navigate to="/" />} />
         </Routes>
           </main>
-          {user && !['/login', '/register'].includes(location.pathname) && <nav aria-label="मुख्य नेव्हिगेशन" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-slate-700 bg-[#142a2d] px-1 pt-1 pb-[max(0.3rem,env(safe-area-inset-bottom))] text-slate-300 shadow-[0_-4px_18px_rgba(15,23,42,0.08)] md:hidden print:hidden">
-            <NavLink to="/overview" end className={({ isActive }) => `flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-[10px] font-semibold ${isActive ? 'bg-teal-100 text-accent' : ''}`}><LayoutDashboard size={19} />आढावा</NavLink>
-            <NavLink to="/my-events" className={({ isActive }) => `flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-[10px] font-semibold ${isActive || (location.pathname.startsWith('/events/') && activeEventTab !== 'team') ? 'bg-teal-100 text-accent' : ''}`}><CalendarDays size={19} />कार्यक्रम</NavLink>
-            <NavLink to={location.pathname.startsWith('/events/') ? `${location.pathname}?tab=ledger` : '/my-events'} className={() => `flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-[10px] font-semibold ${location.pathname.startsWith('/events/') && activeEventTab === 'ledger' ? 'bg-teal-100 text-accent' : ''}`}><BookOpen size={19} />व्यवहार वही</NavLink>
-            <NavLink to={location.pathname.startsWith('/events/') ? `${location.pathname}?tab=team` : '/my-events'} className={() => `flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-[9px] font-semibold ${location.pathname.startsWith('/events/') && activeEventTab === 'team' ? 'bg-teal-100 text-accent' : ''}`}><Users size={19} />सदस्य आणि अधिकार</NavLink>
-            <NavLink to="/overview#help" className="flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-[10px] font-semibold"><CircleHelp size={19} />मदत</NavLink>
+          {user && !isLandingPage && !['/login', '/register'].includes(location.pathname) && <nav aria-label={t('dashboard.mobileNavigation')} className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-slate-700 bg-[#142a2d] px-1 pt-1 pb-[max(0.3rem,env(safe-area-inset-bottom))] text-slate-300 shadow-[0_-4px_18px_rgba(15,23,42,0.08)] md:hidden print:hidden">
+            <NavLink to="/overview" end className={({ isActive }) => `flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-[10px] font-semibold ${isActive ? 'bg-teal-100 text-accent' : ''}`}><LayoutDashboard size={19} />{t('overview')}</NavLink>
+            <NavLink to="/my-events" className={({ isActive }) => `flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-[10px] font-semibold ${isActive || (location.pathname.startsWith('/events/') && activeEventTab !== 'team') ? 'bg-teal-100 text-accent' : ''}`}><CalendarDays size={19} />{t('myEvents')}</NavLink>
+            <NavLink to={location.pathname.startsWith('/events/') ? `${location.pathname}?tab=ledger` : '/my-events'} className={() => `flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-[10px] font-semibold ${location.pathname.startsWith('/events/') && activeEventTab === 'ledger' ? 'bg-teal-100 text-accent' : ''}`}><BookOpen size={19} />{t('ledger')}</NavLink>
+            <NavLink to={location.pathname.startsWith('/events/') ? `${location.pathname}?tab=team` : '/my-events'} className={() => `flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-[9px] font-semibold ${location.pathname.startsWith('/events/') && activeEventTab === 'team' ? 'bg-teal-100 text-accent' : ''}`}><Users size={19} />{t('eventUi.membersAndRoles')}</NavLink>
+            <NavLink to="/overview#help" className="flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-[10px] font-semibold"><CircleHelp size={19} />{t('eventUi.help')}</NavLink>
           </nav>}
         </div>
       </div>

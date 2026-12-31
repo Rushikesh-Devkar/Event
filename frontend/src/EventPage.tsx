@@ -101,7 +101,7 @@ export default function EventPage() {
   const copyInviteLink = async () => {
     const href = `${window.location.origin}${base}?tab=team`;
     try { await navigator.clipboard.writeText(href); setCopied(true); window.setTimeout(() => setCopied(false), 1800); }
-    catch { setInviteError('कॉपी करता आली नाही. लिंक निवडून कॉपी करा.'); }
+    catch { setInviteError(t('eventUi.copyFailed')); }
   };
   const sendInvite = (e: FormEvent<HTMLFormElement>) => {
     const form = e.currentTarget, f = values(e);
