@@ -1,6 +1,7 @@
 import { Schema, model } from 'mongoose';
 export const ROLES = ['owner','admin','treasurer','accountant','collector','organiser','volunteer','viewer'] as const;
 export type Role = (typeof ROLES)[number];
+export const MEMBER_POSITIONS = ['admin','treasurer','president','vice_president','secretary','joint_secretary','member'] as const;
 export const CATEGORIES = ['ganesh','navratri','college','birthday','wedding','corporate','cultural','community','charity','custom'] as const;
 
 export const User = model('User', new Schema({
@@ -42,6 +43,8 @@ const member = new Schema({
   eventId: { type: Schema.Types.ObjectId, ref: 'Event', required: true },
   userId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
   role: { type: String, enum: ROLES, required: true },
+  position: { type: String, enum: MEMBER_POSITIONS },
+  canInviteMembers: { type: Boolean, default: false },
   active: { type: Boolean, default: true },
 }, { timestamps: true });
 member.index({ eventId: 1, userId: 1 }, { unique: true });

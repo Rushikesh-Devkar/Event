@@ -1,8 +1,9 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { CATEGORIES, Event, EventMember } from '../models';
+import { CATEGORIES, Event, EventMember, MEMBER_POSITIONS, User } from '../models';
 import { requireAuth } from '../middleware/auth';
 import { requirePermission } from '../middleware/permission';
+import { AppError } from '../utils/http';
 
 const router = Router();
 router.use(requireAuth);
@@ -18,10 +19,22 @@ const create = z.object({
   openingBalance: paise,
   budget: paise,
   target: paise,
+  initialMembers: z.array(z.object({ email: z.string().trim().toLowerCase().email(), position: z.enum(MEMBER_POSITIONS), canInviteMembers: z.boolean().default(false) })).max(30).default([]),
 }).refine(e => !e.startDate || !e.endDate || e.endDate >= e.startDate, { message: 'End date is before start date', path: ['endDate'] });
 
 router.post('/', async (req, res) => {
-  const event = await Event.create({ ...create.parse(req.body), ownerId: res.locals.userId });
+  const { initialMembers, ...fields } = create.parse(req.body);
+  if (fields.scope === 'personal' && initialMembers.length) throw new AppError(400, 'FORBIDDEN', 'Personal events cannot have members');
+  const emails = initialMembers.map(member => member.email);
+  if (new Set(emails).size !== emails.length) throw new AppError(400, 'DUPLICATE', 'Each member email can only be used once');
+  const users = emails.length ? await User.find({ email: { $in: emails } }) : [];
+  if (users.length !== emails.length) throw new AppError(404, 'NO_USER', 'Every committee member must already have a registered account');
+  if (users.some(user => user.id === res.locals.userId)) throw new AppError(409, 'DUPLICATE', 'The event creator is already the owner');
+  const event = await Event.create({ ...fields, ownerId: res.locals.userId });
+  if (initialMembers.length) {
+    const byEmail = new Map(users.map(user => [user.email, user]));
+    await EventMember.insertMany(initialMembers.map(member => ({ eventId: event._id, userId: byEmail.get(member.email)!._id, role: member.position === 'admin' ? 'admin' : member.position === 'treasurer' ? 'treasurer' : 'viewer', position: member.position, canInviteMembers: member.canInviteMembers })));
+  }
   res.status(201).json({ success: true, data: event });
 });
 router.get('/', async (req, res) => {
@@ -33,9 +46,9 @@ router.get('/', async (req, res) => {
   res.json({ success: true, data: data.map(e => e.ownerId.toString() === userId ? e : { ...e.toObject(), openingBalance: undefined, budget: undefined, target: undefined }) });
 });
 router.get('/:eventId', requirePermission('event:view'), (_req, res) => {
-  const { event, role } = res.locals;
+  const { event, role, canInviteMembers } = res.locals;
   const data = event.toObject();
   if (['volunteer', 'viewer', 'collector'].includes(role)) { delete data.openingBalance; delete data.budget; delete data.target; }
-  res.json({ success: true, data: { ...data, myRole: role } });
+  res.json({ success: true, data: { ...data, myRole: role, canInviteMembers } });
 });
 export default router;

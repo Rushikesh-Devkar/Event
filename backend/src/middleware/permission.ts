@@ -23,14 +23,13 @@ export const requirePermission = (permission: string): RequestHandler => async (
   const event = await Event.findById(eventId);
   if (!event) throw notFound;
   const userId: string = res.locals.userId;
-  const role: Role | undefined = event.ownerId.toString() === userId
-    ? 'owner'
-    : event.scope === 'personal' ? undefined
-    : (await EventMember.findOne({ eventId, userId, active: true }))?.role;
+  const member = event.scope === 'personal' ? null : await EventMember.findOne({ eventId, userId, active: true });
+  const role: Role | undefined = event.ownerId.toString() === userId ? 'owner' : member?.role;
   if (!role) throw notFound;
   const allowed = PERMISSIONS[role];
-  if (!allowed.includes('*') && !allowed.includes(permission))
+  const inviteOnly = permission === 'member:invite' && (allowed.includes('member:manage') || !!member?.canInviteMembers);
+  if (!allowed.includes('*') && !allowed.includes(permission) && !inviteOnly)
     throw new AppError(403, 'FORBIDDEN', 'You do not have permission for this action');
-  Object.assign(res.locals, { event, role });
+  Object.assign(res.locals, { event, role, canInviteMembers: role === 'owner' || role === 'admin' || !!member?.canInviteMembers });
   next();
 };

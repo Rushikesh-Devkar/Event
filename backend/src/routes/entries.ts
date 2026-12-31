@@ -1,7 +1,7 @@
 import { Router, Response } from 'express';
 import { isValidObjectId } from 'mongoose';
 import { z } from 'zod';
-import { Event, EventMember, ROLES, User } from '../models';
+import { Event, EventMember, MEMBER_POSITIONS, ROLES, User } from '../models';
 import { Entry } from '../models/entry';
 import { requireAuth } from '../middleware/auth';
 import { PERMISSIONS, requirePermission } from '../middleware/permission';
@@ -82,17 +82,22 @@ router.post('/entries/:id/cancel', requirePermission('expense:approve'), async (
 router.get('/members', requirePermission('member:manage'), async (_req, res) => {
   res.json({ success: true, data: await EventMember.find({ eventId: res.locals.event._id, active: true }).populate('userId', 'name email') });
 });
-router.post('/members', requirePermission('member:manage'), async (req, res) => {
-  const b = z.object({ email: z.string().trim().toLowerCase().email(), role: z.enum(ROLES).exclude(['owner']) }).parse(req.body);
+router.post('/members', requirePermission('member:invite'), async (req, res) => {
+  const b = z.object({ email: z.string().trim().toLowerCase().email(), role: z.enum(ROLES).exclude(['owner']), position: z.enum(MEMBER_POSITIONS).optional(), canInviteMembers: z.boolean().optional() }).parse(req.body);
   if (res.locals.event.scope === 'personal') throw new AppError(403, 'FORBIDDEN', 'Personal events cannot have members');
   const user = await User.findOne({ email: b.email });
   if (!user) throw new AppError(404, 'NO_USER', 'This person has not registered yet');
   const eventId = res.locals.event._id;
   const current = await EventMember.findOne({ eventId, userId: user._id });
+  const canManageMembers = ['owner', 'admin'].includes(res.locals.role);
+  if (!canManageMembers && (current || b.role !== 'viewer' || b.canInviteMembers === true))
+    throw new AppError(403, 'FORBIDDEN', 'Invite-only access can only add regular members');
   if (res.locals.role !== 'owner' && (b.role === 'admin' || current?.role === 'admin' || user.id === res.locals.userId))
     throw new AppError(403, 'FORBIDDEN', 'Only the owner can do this');
+  if (b.canInviteMembers && !['owner', 'admin'].includes(res.locals.role))
+    throw new AppError(403, 'FORBIDDEN', 'Only an admin can grant invite permission');
   if (user._id.equals(res.locals.event.ownerId)) throw new AppError(409, 'DUPLICATE', 'Owner is already a member');
-  await EventMember.updateOne({ eventId, userId: user._id }, { role: b.role, active: true }, { upsert: true });
+  await EventMember.updateOne({ eventId, userId: user._id }, { role: b.role, ...(b.position && { position: b.position }), ...(b.canInviteMembers !== undefined && { canInviteMembers: b.canInviteMembers }), active: true }, { upsert: true });
   res.json({ success: true });
 });
 router.post('/close', requirePermission('event:close'), async (_req, res) => {

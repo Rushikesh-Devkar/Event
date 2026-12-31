@@ -58,9 +58,9 @@ export default function EventPage() {
     try { await action(); await load(); } catch (e) { fail(e); }
     setBusy(false);
   }
-  async function inviteMember(email: string, inviteRole: string) {
+  async function inviteMember(email: string, inviteRole: string, position: string, canInviteMembers: boolean) {
     setBusy(true); setError('');
-    try { await api(`${base}/members`, 'POST', { email, role: inviteRole }); await load(); }
+    try { await api(`${base}/members`, 'POST', { email, role: inviteRole, position, canInviteMembers }); await load(); }
     finally { setBusy(false); }
   }
   const values = (e: FormEvent<HTMLFormElement>) => { e.preventDefault(); return Object.fromEntries(new FormData(e.currentTarget) as any) as Record<string, string>; };

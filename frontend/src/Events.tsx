@@ -6,6 +6,7 @@ import { api } from './api';
 import { Art, TYPES } from './types';
 const ICONS: Record<string, string> = { ganesh: '🌺', navratri: '🪔', college: '🎓', birthday: '🎂', wedding: '💍', corporate: '💼', cultural: '🎭', community: '🤝', charity: '💛', custom: '📒' };
 const CATEGORIES = ['ganesh','navratri','college','birthday','wedding','corporate','cultural','community','charity','custom'];
+const POSITIONS = ['admin','treasurer','president','vice_president','secretary','joint_secretary','member'];
 type EventItem = { _id: string; name: string; category: string; scope?: string; status: string; startDate?: string; endDate?: string; venue?: string };
 
 export default function Events() {
@@ -13,6 +14,7 @@ export default function Events() {
   const [events, setEvents] = useState<EventItem[]>();
   const [page, setPage] = useState(1);
   const preset = useSearchParams()[0].get('type');
+  const [category, setCategory] = useState(preset ?? 'ganesh');
   const [open, setOpen] = useState(!!preset);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [busy, setBusy] = useState(false);
@@ -44,7 +46,8 @@ export default function Events() {
     setBusy(true); setError('');
     const paise = (v: string) => Math.round(Number(v || 0) * 100);
     try {
-      await api('/events', 'POST', { ...f, startDate: f.startDate || undefined, endDate: f.endDate || undefined, openingBalance: paise(f.openingBalance), budget: paise(f.budget), target: paise(f.target) });
+      const initialMembers = POSITIONS.flatMap(position => f[`initial_${position}`]?.trim() ? [{ email: f[`initial_${position}`].trim(), position, canInviteMembers: f[`invite_${position}`] === 'on' }] : []);
+      await api('/events', 'POST', { ...f, startDate: f.startDate || undefined, endDate: f.endDate || undefined, openingBalance: paise(f.openingBalance), budget: paise(f.budget), target: paise(f.target), initialMembers });
       setOpen(false);
       if (page === 1) load(); else setPage(1);
     } catch (err: any) { setError(err.code ?? 'UNKNOWN'); }
@@ -73,7 +76,7 @@ export default function Events() {
           <form noValidate onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
             <div className="grid min-h-0 flex-1 content-start gap-x-4 gap-y-4 overflow-y-auto p-4 sm:grid-cols-2 sm:gap-y-5 sm:p-6">
               <label className="block sm:col-span-2"><span className="mb-1.5 flex items-center gap-2 font-semibold"><span className="text-accent">✦</span>{t('eventName')}</span><input name="name" autoFocus required autoComplete="off" /></label>
-              <label className="block"><span className="mb-1.5 flex items-center gap-2 font-semibold"><Tag size={17} className="text-slate-500" />{t('category')}</span><select name="category" defaultValue={preset ?? 'ganesh'}>{CATEGORIES.map(c => <option key={c} value={c}>{t(`cat.${c}`)}</option>)}</select></label>
+              <label className="block"><span className="mb-1.5 flex items-center gap-2 font-semibold"><Tag size={17} className="text-slate-500" />{t('category')}</span><select name="category" value={category} onChange={e=>setCategory(e.target.value)}>{CATEGORIES.map(c => <option key={c} value={c}>{t(`cat.${c}`)}</option>)}</select></label>
               <label className="block"><span className="mb-1.5 block font-semibold">{t('scope')}</span><select name="scope"><option value="community">{t('community')}</option><option value="personal">{t('personal')}</option></select></label>
               <label className="block"><span className="mb-1.5 flex items-center gap-2 font-semibold"><CalendarDays size={17} className="text-slate-500" />{t('startDate')}</span><input name="startDate" type="date" /></label>
               <label className="block"><span className="mb-1.5 flex items-center gap-2 font-semibold"><CalendarDays size={17} className="text-slate-500" />{t('endDate')}</span><input name="endDate" type="date" /></label>
@@ -82,6 +85,7 @@ export default function Events() {
               <label className="block"><span className="mb-1.5 flex items-center gap-2 font-semibold"><Wallet size={17} className="text-slate-500" />{t('budget')}</span><input name="budget" inputMode="decimal" /></label>
               <label className="block sm:col-span-2"><span className="mb-1.5 flex items-center gap-2 font-semibold"><Wallet size={17} className="text-slate-500" />{t('targetInput')}</span><input name="target" inputMode="decimal" /><span className="mt-1 block text-xs text-slate-500">{t('dashboard.goalSuffix')}</span></label>
               <label className="block sm:col-span-2"><span className="mb-1.5 flex items-center gap-2 font-semibold"><FileText size={17} className="text-slate-500" />{t('descriptionLabel')}<span className="ml-auto text-xs font-normal text-slate-500">{t('optional')}</span></span><textarea name="description" rows={3} maxLength={2000} placeholder={t('descriptionPlaceholder')} className="w-full resize-y rounded-md border border-slate-300 bg-white px-3 py-2" /></label>
+              {category !== 'birthday' && <details className="rounded-xl border border-slate-200 bg-slate-50 p-3 sm:col-span-2"><summary className="cursor-pointer font-semibold">{t('eventUi.setupTeamAtCreation')}</summary><p className="mb-3 mt-1 text-sm text-slate-500">{t('eventUi.setupTeamHelp')}</p><div className="grid gap-3 sm:grid-cols-2">{POSITIONS.map(position=><label key={position} className="block">{t(`eventUi.memberPositions.${position}`)}<input type="email" name={`initial_${position}`} placeholder={t('eventUi.registeredEmailPlaceholder')} /><span className="mt-2 flex items-center gap-2 text-xs font-normal text-slate-600"><input type="checkbox" name={`invite_${position}`} className="size-4 accent-teal-700" />{t('eventUi.grantInvitePermission')}</span></label>)}</div></details>}
               {error && <p role="alert" className="text-sm font-medium text-red-700 sm:col-span-2">{t(`errors.${error}`, t('errors.UNKNOWN'))}</p>}
             </div>
             <footer className="grid shrink-0 grid-cols-[auto_1fr] gap-3 border-t border-slate-200 bg-white p-3 sm:flex sm:justify-end sm:px-6 sm:py-4">
