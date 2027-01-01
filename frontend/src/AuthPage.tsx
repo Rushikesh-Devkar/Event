@@ -99,11 +99,9 @@ export default function AuthPage({ isRegister, onDone, onLanguageChange }: { isR
         <div className="relative z-10 w-full lg:max-w-[470px]">
           <section className="relative pb-32 pt-5 text-white lg:hidden" style={{ background: 'linear-gradient(135deg,#20282d 0%,#1e2b30 58%,#18383a 100%)' }}>
             <div className="px-6">
-              <div className="flex h-16 items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <img src="/eventkhata-logo.svg" alt="EventKhata" className="h-12 w-auto max-w-[190px] rounded-lg bg-white p-1" />
-                </div>
-                <span className="flex items-center gap-2 text-sm font-medium text-slate-200">
+              <div className="flex min-h-16 items-center gap-4">
+                <img src="/eventkhata-logo-light.svg" alt="EventKhata" className="h-10 w-auto max-w-[145px] shrink-0" />
+                <span className="flex min-w-0 flex-1 items-center justify-end gap-2 text-right text-sm font-medium text-slate-200">
                   <span className="size-2.5 rounded-full bg-teal-300" />
                   {t('auth.leftBadge')}
                 </span>
