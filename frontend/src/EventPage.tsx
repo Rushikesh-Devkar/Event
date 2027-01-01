@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useMemo, useState } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { api } from './api';
 import EventWorkspace from './EventWorkspace';
@@ -12,10 +12,12 @@ const ROLES = ['admin', 'treasurer', 'accountant', 'collector', 'organiser', 'vo
 
 export default function EventPage() {
   const { id } = useParams();
+  const navigate = useNavigate();
   const base = `/events/${id}`;
   const { t, i18n } = useTranslation();
   const [params, setParams] = useSearchParams();
   const [event, setEvent] = useState<any>();
+  const [eventsList, setEventsList] = useState<{ _id: string; name: string }[]>([]);
   const [data, setData] = useState<{ entries: Entry[]; summary: Record<string, number> | null }>({ entries: [], summary: null });
   const [members, setMembers] = useState<any[]>([]);
   const tab = params.get('tab') ?? 'overview';
@@ -46,7 +48,13 @@ export default function EventPage() {
     if (['owner', 'admin'].includes(ev.myRole)) setMembers(await api(`${base}/members`));
   }
   const fail = (e: any) => setError(e.code ?? 'UNKNOWN');
-  useEffect(() => { load().catch(fail); }, [id]);
+  useEffect(() => { setEvent(undefined); setData({ entries: [], summary: null }); setMembers([]); setError(''); load().catch(fail); }, [id]);
+  useEffect(() => {
+    if (tab !== 'ledger') return;
+    let active = true;
+    api<{ _id: string; name: string }[]>('/events').then(list => { if (active) setEventsList(list); }).catch(() => {});
+    return () => { active = false; };
+  }, [tab]);
   useEffect(() => {
     if (!detail && !inviteOpen) return;
     const close = (e: KeyboardEvent) => { if (e.key === 'Escape') { setDetail(null); setInviteOpen(false); } };
@@ -128,5 +136,5 @@ export default function EventPage() {
       </div>
     </div>
   );
-  return <EventWorkspace id={id} event={event} enhanced={event.category !== 'birthday'} entries={data.entries} summary={data.summary} members={members} role={role} tab={tab} onTab={setTab} error={error} busy={busy} onExport={exportCsv} onAdd={addEntry} onPay={pay} onCancel={(entry) => { const reason = prompt(t('reason')); if (reason && reason.trim().length >= 3) run(() => api(`${base}/entries/${entry._id}/cancel`, 'POST', { reason: reason.trim() })); }} onInvite={inviteMember} onReceipt={setReceipt} onClose={() => confirm(t('closeAsk')) && run(() => api(`${base}/close`, 'POST'))} />;
+  return <EventWorkspace id={id} event={event} events={eventsList} onSelectEvent={nextId => navigate(`/events/${nextId}?tab=ledger`)} enhanced={event.category !== 'birthday'} entries={data.entries} summary={data.summary} members={members} role={role} tab={tab} onTab={setTab} error={error} busy={busy} onExport={exportCsv} onAdd={addEntry} onPay={pay} onCancel={(entry) => { const reason = prompt(t('reason')); if (reason && reason.trim().length >= 3) run(() => api(`${base}/entries/${entry._id}/cancel`, 'POST', { reason: reason.trim() })); }} onInvite={inviteMember} onReceipt={setReceipt} onClose={() => confirm(t('closeAsk')) && run(() => api(`${base}/close`, 'POST'))} />;
 }
