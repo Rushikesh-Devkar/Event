@@ -86,7 +86,7 @@ function AppContent({ user, changeLanguage, onLogout, onAuthDone }: {
           {mobileNavOpen && <button aria-label={t('admin.closeOverlay')} className="fixed inset-0 z-40 bg-slate-950/40 md:hidden" onClick={() => setMobileNavOpen(false)} />}
           <aside id="mobile-navigation" className={`fixed inset-y-0 left-0 z-50 flex w-[min(84vw,300px)] flex-col bg-gradient-to-b from-ink to-slate-900 p-4 text-slate-200 shadow-2xl transition-transform duration-200 md:hidden ${mobileNavOpen ? 'translate-x-0' : '-translate-x-full'}`} aria-hidden={!mobileNavOpen}>
             <div className="mb-6 flex h-12 items-center justify-between border-b border-white/10 pb-3">
-              <img src="/eventkhata-logo.svg" alt="EventKhata" className="h-9 w-auto max-w-[190px] rounded bg-white p-1" />
+              <img src="/eventkhata-logo-light.svg" alt="EventKhata" className="h-9 w-auto max-w-[190px]" />
               <button type="button" className="flex size-11 items-center justify-center rounded-lg hover:bg-white/10" aria-label={t('admin.closeNavigation')} onClick={() => setMobileNavOpen(false)}><X size={20} /></button>
             </div>
             <nav className="flex flex-col gap-1" aria-label={t('landing.footerNavigation')}>
@@ -103,7 +103,7 @@ function AppContent({ user, changeLanguage, onLogout, onAuthDone }: {
                   ? <Link to="/overview" onClick={() => setMobileNavOpen(false)} className="mt-3 min-h-11 rounded-lg px-3 py-2 hover:bg-white/10">{t('overview')}</Link>
                   : <>
                     <Link to="/login" onClick={() => setMobileNavOpen(false)} className="mt-3 min-h-11 rounded-lg px-3 py-2 hover:bg-white/10">{t('login')}</Link>
-                    <Link to="/register" onClick={() => setMobileNavOpen(false)} className="min-h-11 rounded-lg bg-accent px-3 py-2 font-semibold text-white">{t('landing.startFree')}</Link>
+                    <Link to="/register" onClick={() => setMobileNavOpen(false)} className={`min-h-11 rounded-lg px-3 py-2 font-semibold ${location.pathname === '/register' ? 'bg-accent text-white' : 'text-slate-200 hover:bg-white/10'}`}>{t('landing.startFree')}</Link>
                   </>}
               </>}
             </nav>
