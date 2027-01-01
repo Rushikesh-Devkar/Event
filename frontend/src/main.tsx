@@ -75,7 +75,7 @@ function AppContent({ user, changeLanguage, onLogout, onAuthDone }: {
               <a href="#events" className="text-sm font-medium text-slate-700 hover:text-accent">{t('landing.navEvents')}</a>
               <a href="#how-it-works" className="text-sm font-medium text-slate-700 hover:text-accent">{t('landing.navHow')}</a>
             </nav>}
-            <label className="flex shrink-0 items-center gap-1">🌐<select aria-label={t('language')} className="!w-auto !max-w-[108px] !rounded-full !px-2 text-sm md:!max-w-none md:!px-3" value={i18n.language} onChange={e => changeLanguage(e.target.value)}>
+            <label className="flex shrink-0 items-center"><select aria-label={t('language')} className="!w-auto !max-w-[108px] !rounded-full !px-2 text-sm md:!max-w-none md:!px-3" value={i18n.language} onChange={e => changeLanguage(e.target.value)}>
               <option value="mr">मराठी</option><option value="en">English</option><option value="hi">हिन्दी</option></select></label>
             {user ? <span className="flex max-w-10 items-center gap-2 truncate rounded-full bg-slate-100 py-1 pl-1 pr-1 md:max-w-48 md:pr-3"><span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-teal-100 font-bold text-teal-800">{user.name[0]}</span><span className="hidden truncate md:inline">{user.name}</span></span>
               : <><Link to="/login" className="hidden md:inline-flex">{t('login')}</Link><Link to="/register" className="btn hidden !min-h-11 md:inline-flex">{t('register')}</Link></>}
