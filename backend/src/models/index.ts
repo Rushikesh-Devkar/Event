@@ -49,3 +49,13 @@ const member = new Schema({
 }, { timestamps: true });
 member.index({ eventId: 1, userId: 1 }, { unique: true });
 export const EventMember = model('EventMember', member);
+
+export const Advertisement = model('Advertisement', new Schema({
+  _id: { type: String, required: true, immutable: true },
+  title: { type: String, trim: true, maxlength: 100, default: '' },
+  message: { type: String, trim: true, maxlength: 280, default: '' },
+  linkLabel: { type: String, trim: true, maxlength: 40, default: '' },
+  linkUrl: { type: String, trim: true, maxlength: 500, default: '' },
+  imageDataUrl: { type: String, maxlength: 2_000_000, default: '' },
+  active: { type: Boolean, default: false },
+}, { timestamps: true, versionKey: false }));

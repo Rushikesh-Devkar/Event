@@ -21,7 +21,7 @@ app.use(
     origin: env.CLIENT_ORIGIN,
     credentials: true,
   }),
-  express.json({ limit: '100kb' }),
+  express.json({ limit: '3mb' }),
   cookieParser()
 );
 

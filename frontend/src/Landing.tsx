@@ -1,10 +1,23 @@
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ReceiptText, Store, Users, ShieldCheck, CheckCircle2 } from 'lucide-react';
 import { Art, TYPES, pick } from './types';
+import { api } from './api';
+import AdvertisementCard from './AdvertisementCard';
+import type { PublicAd } from './AdvertisementCard';
 
 export default function Landing({ loggedIn = false }: { loggedIn?: boolean }) {
   const { t, i18n } = useTranslation();
+  const [ads, setAds] = useState<PublicAd[]>([]);
+  useEffect(() => {
+    let mounted = true;
+    const loadAd = () => { api<PublicAd[]>('/public-ad').then(value => { if (mounted) setAds(value ?? []); }).catch(() => { if (mounted) setAds([]); }); };
+    loadAd();
+    const timer = window.setInterval(loadAd, 30_000);
+    window.addEventListener('focus', loadAd);
+    return () => { mounted = false; window.clearInterval(timer); window.removeEventListener('focus', loadAd); };
+  }, []);
   const features = [
     { icon: ReceiptText, title: t('landing.featureCollectionTitle'), text: t('landing.featureCollectionText') },
     { icon: Store, title: t('landing.featureExpenseTitle'), text: t('landing.featureExpenseText') },
@@ -31,6 +44,10 @@ export default function Landing({ loggedIn = false }: { loggedIn?: boolean }) {
           ))}
         </div>
       </section>
+
+      {ads.find(ad => ad._id === 'ad1') && <section aria-label={t('landing.announcement')} className="px-4 pb-3 sm:px-6 md:px-10 lg:px-16">
+        <div className="mx-auto max-w-5xl"><AdvertisementCard ad={ads.find(ad => ad._id === 'ad1')!} /></div>
+      </section>}
 
       <section id="features" className="scroll-mt-24 px-6 py-14 md:px-10 lg:px-16">
         <p className="mb-2 text-sm font-bold text-accent">{t('landing.featuresLabel')}</p>
@@ -73,6 +90,10 @@ export default function Landing({ loggedIn = false }: { loggedIn?: boolean }) {
           <Link to={loggedIn ? '/my-events' : '/register'} className="mt-7 inline-flex rounded-xl bg-accent px-6 py-3.5 font-semibold text-white transition hover:bg-teal-600">{t('landing.ctaButton')} <span className="ml-2" aria-hidden="true">→</span></Link>
         </div>
       </section>
+
+      {ads.find(ad => ad._id === 'ad2') && <section aria-label={t('landing.announcement')} className="px-4 pb-12 pt-3 sm:px-6 md:px-10 lg:px-16">
+        <div className="mx-auto max-w-5xl"><AdvertisementCard ad={ads.find(ad => ad._id === 'ad2')!} /></div>
+      </section>}
 
       <footer className="flex items-center bg-[linear-gradient(135deg,#20272e,#20272e)] px-6 py-8 text-slate-300 md:px-10 md:text-left lg:px-16">
         <div className="flex items-center gap-3">

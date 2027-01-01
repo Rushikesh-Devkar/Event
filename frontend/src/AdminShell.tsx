@@ -6,6 +6,7 @@ import {
   Activity, CalendarDays, ChevronDown, LayoutDashboard, LogOut, Menu, PanelLeftClose,
   PanelLeftOpen, Search, Users, X,
 } from 'lucide-react';
+import { Megaphone } from 'lucide-react';
 
 type AdminShellProps = {
   title: string;
@@ -23,6 +24,7 @@ const navigation = [
   { to: '/admin/users', label: 'users', icon: Users, end: false },
   { to: '/admin/events', label: 'events', icon: CalendarDays, end: false },
   { to: '/admin/activity', label: 'activity', icon: Activity, end: false },
+  { to: '/admin/advertisement', label: 'advertisement', icon: Megaphone, end: false },
 ];
 
 export default function AdminShell({ title, name, email, search, onSearch, onLogout, onLanguageChange, children }: AdminShellProps) {

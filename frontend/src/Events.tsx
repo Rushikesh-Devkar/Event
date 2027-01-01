@@ -4,6 +4,8 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { CalendarDays, FileText, MapPin, Plus, Tag, Wallet, X } from 'lucide-react';
 import { api } from './api';
 import { Art, TYPES } from './types';
+import AdvertisementCard from './AdvertisementCard';
+import type { PublicAd } from './AdvertisementCard';
 const ICONS: Record<string, string> = { ganesh: '🌺', navratri: '🪔', college: '🎓', birthday: '🎂', wedding: '💍', corporate: '💼', cultural: '🎭', community: '🤝', charity: '💛', custom: '📒' };
 const CATEGORIES = ['ganesh','navratri','college','birthday','wedding','corporate','cultural','community','charity','custom'];
 const POSITIONS = ['admin','treasurer','president','vice_president','secretary','joint_secretary','member'];
@@ -12,6 +14,7 @@ type EventItem = { _id: string; name: string; category: string; scope?: string; 
 export default function Events() {
   const { t, i18n } = useTranslation();
   const [events, setEvents] = useState<EventItem[]>();
+  const [myEventsAd, setMyEventsAd] = useState<PublicAd | null>(null);
   const [page, setPage] = useState(1);
   const preset = useSearchParams()[0].get('type');
   const [category, setCategory] = useState(preset ?? 'ganesh');
@@ -21,6 +24,7 @@ export default function Events() {
   const [error, setError] = useState('');
   const load = () => { setError(''); setEvents(undefined); api(`/events?page=${page}`).then(setEvents).catch(() => setError('UNKNOWN')); };
   useEffect(load, [page]);
+  useEffect(() => { api<PublicAd[]>('/public-ad').then(ads => setMyEventsAd(ads?.find(ad => ad._id === 'ad3') ?? null)).catch(() => setMyEventsAd(null)); }, []);
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
@@ -62,6 +66,7 @@ export default function Events() {
         <div><h1 className="text-2xl font-bold">{t('myEvents')}</h1><p className="mt-1 text-sm text-slate-500 sm:text-base">{t('eventsHelp')}</p></div>
         <button className="btn inline-flex min-h-11 w-full items-center justify-center gap-2 sm:w-auto" onClick={() => { setOpen(!open); setError(''); }}>{open ? t('cancel') : <><Plus size={18} />{t('newEvent')}</>}</button>
       </div>
+      {myEventsAd && <section aria-label={t('landing.announcement')} className="mb-5"><AdvertisementCard ad={myEventsAd} /></section>}
       {error && !open && <p role="alert" className="mb-3 text-red-700">{t(`errors.${error}`, t('errors.UNKNOWN'))} <button className="underline" onClick={load}>{t('retry')}</button></p>}
       <dialog ref={dialogRef} aria-labelledby="new-event-title" onCancel={e => { e.preventDefault(); setOpen(false); }} onKeyDown={e => { if (e.key === 'Escape') { e.preventDefault(); setOpen(false); } }} onClick={e => { if (e.target === dialogRef.current) setOpen(false); }} className="m-auto max-h-[calc(100dvh-1rem)] w-[calc(100%-1rem)] max-w-4xl overflow-hidden rounded-2xl border-0 bg-white p-0 text-ink shadow-2xl backdrop:bg-ink/55 sm:max-h-[calc(100dvh-3rem)] sm:w-[calc(100%-3rem)]">
         <div className="flex max-h-[calc(100dvh-1rem)] flex-col sm:max-h-[calc(100dvh-3rem)]">

@@ -147,7 +147,7 @@ export default function Admin({ user, onLogout, onLanguageChange }: {
   useEffect(() => { void load(); }, []);
 
   const page = location.pathname.replace(/\/+$/, '').split('/').pop() || 'admin';
-  const title = page === 'users' ? t('admin.users') : page === 'events' ? t('admin.events') : page === 'activity' ? t('admin.activity') : t('admin.dashboard');
+  const title = page === 'users' ? t('admin.users') : page === 'events' ? t('admin.events') : page === 'activity' ? t('admin.activity') : page === 'advertisement' ? t('admin.advertisement') : t('admin.dashboard');
   const query = search.trim().toLocaleLowerCase();
   const selectedUser = data?.users.find(item => item._id === selectedUserId);
 
@@ -179,11 +179,88 @@ export default function Admin({ user, onLogout, onLanguageChange }: {
           {page === 'users' && <UsersPage data={data} query={query} selectedUser={selectedUser} onSelect={setSelectedUserId} onAction={perform} pending={pendingAction} />}
           {page === 'events' && <EventsPage events={data.events} query={query} onAction={perform} pending={pendingAction} />}
           {page === 'activity' && <ActivityPage activity={data.activity} query={query} />}
-          {page !== 'users' && page !== 'events' && page !== 'activity' && <DashboardPage data={data} query={query} />}
+          {page === 'advertisement' && <AdvertisementPage />}
+          {page !== 'users' && page !== 'events' && page !== 'activity' && page !== 'advertisement' && <DashboardPage data={data} query={query} />}
         </>
       )}
     </AdminShell>
   );
+}
+
+type AdvertisementDraft = { _id: string; title: string; message: string; linkLabel: string; linkUrl: string; imageDataUrl: string; active: boolean };
+async function prepareAdImage(file: File): Promise<string> {
+  if (!file.type.startsWith('image/')) throw new Error('image');
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1, 1600 / bitmap.width, 1000 / bitmap.height);
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+  canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+  canvas.getContext('2d')?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+  const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/webp', 0.8));
+  if (!blob || blob.size > 1_400_000) throw new Error('image');
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => typeof reader.result === 'string' ? resolve(reader.result) : reject(new Error('image'));
+    reader.onerror = () => reject(new Error('image'));
+    reader.readAsDataURL(blob);
+  });
+}
+function AdvertisementPage() {
+  const { t } = useTranslation();
+  const [ads, setAds] = useState<AdvertisementDraft[]>([]);
+  const [slot, setSlot] = useState('ad1');
+  const [draft, setDraft] = useState<AdvertisementDraft>({ _id: 'ad1', title: '', message: '', linkLabel: '', linkUrl: '', imageDataUrl: '', active: false });
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [notice, setNotice] = useState('');
+  const [error, setError] = useState('');
+  useEffect(() => { api<AdvertisementDraft[]>('/admin/ads').then(items => { setAds(items); setDraft(items[0]); }).catch(() => setError(t('admin.adLoadError'))).finally(() => setLoading(false)); }, [t]);
+  const update = (key: keyof AdvertisementDraft, value: string | boolean) => setDraft(current => ({ ...current, [key]: value }));
+  const selectImage = async (file?: File) => {
+    if (!file) return;
+    setError('');
+    try { update('imageDataUrl', await prepareAdImage(file)); }
+    catch { setError(t('admin.adImageError')); }
+  };
+  const chooseSlot = (next: string) => {
+    setSlot(next);
+    if (next !== 'all') setDraft(ads.find(ad => ad._id === next) ?? { _id: next, title: '', message: '', linkLabel: '', linkUrl: '', imageDataUrl: '', active: false });
+    else setDraft(ads[0] ?? { _id: 'all', title: '', message: '', linkLabel: '', linkUrl: '', imageDataUrl: '', active: false });
+    setNotice(''); setError('');
+  };
+  const save = async (active: boolean) => {
+    setSaving(true); setNotice(''); setError('');
+    try {
+      const response = await api<AdvertisementDraft | AdvertisementDraft[]>(`/admin/ads/${slot}`, 'PUT', { ...draft, active });
+      const saved = Array.isArray(response) ? response : [response];
+      setAds(current => slot === 'all' ? saved : current.map(ad => ad._id === slot ? saved[0] : ad));
+      setDraft(saved[0]);
+      setNotice(slot === 'all' ? t(active ? 'admin.adAllPublished' : 'admin.adAllSaved') : t(active ? 'admin.adPublished' : 'admin.adSaved'));
+    } catch { setError(t('admin.adSaveError')); }
+    finally { setSaving(false); }
+  };
+  return <>
+    <PageHeading eyebrow={t('admin.management')} title={t('admin.advertisement')} description={t('admin.adDescription')} />
+    {loading ? <div className="h-64 animate-pulse rounded-2xl bg-slate-200" /> : <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(280px,0.7fr)]">
+      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+        <div className="mb-5 flex flex-wrap gap-2" role="group" aria-label={t('admin.adSlots')}>
+          {['ad1', 'ad2', 'ad3', 'all'].map(value => <button key={value} type="button" aria-pressed={slot === value} onClick={() => chooseSlot(value)} className={`min-h-10 rounded-lg px-4 text-sm font-semibold transition ${slot === value ? 'bg-indigo-600 text-white' : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'}`}>{t(`admin.${value === 'all' ? 'adAll' : value}`)}</button>)}
+        </div>
+        <p className="mb-4 text-sm text-indigo-700">{t(slot === 'all' ? 'admin.adAllHelp' : `admin.${slot}Help`)}</p>
+        <h3 className="font-semibold text-slate-900">{t('admin.adEditor')}</h3><p className="mt-1 text-sm text-slate-500">{t('admin.adEditorHelp')}</p>
+        <div className="mt-5 space-y-4">
+          <label className="block text-sm font-medium text-slate-700">{t('admin.adTitle')}<input maxLength={100} value={draft.title} onChange={event => update('title', event.target.value)} className="mt-1.5 !w-full" /></label>
+          <label className="block text-sm font-medium text-slate-700">{t('admin.adMessage')}<textarea maxLength={280} rows={4} value={draft.message} onChange={event => update('message', event.target.value)} className="mt-1.5 !w-full resize-y" /></label>
+          <div><label className="block text-sm font-medium text-slate-700">{t('admin.adImage')}<input type="file" accept="image/png,image/jpeg,image/webp" onChange={event => void selectImage(event.target.files?.[0])} className="mt-1.5 block w-full text-sm text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-indigo-50 file:px-3 file:py-2 file:font-semibold file:text-indigo-700 hover:file:bg-indigo-100" /></label><p className="mt-1 text-xs text-slate-500">{t('admin.adImageHelp')}</p>{draft.imageDataUrl && <button type="button" onClick={() => update('imageDataUrl', '')} className="mt-2 text-xs font-semibold text-red-700 hover:underline">{t('admin.adRemoveImage')}</button>}</div>
+          <div className="grid gap-4 sm:grid-cols-2"><label className="block text-sm font-medium text-slate-700">{t('admin.adLinkLabel')}<input maxLength={40} value={draft.linkLabel} onChange={event => update('linkLabel', event.target.value)} className="mt-1.5 !w-full" /></label><label className="block text-sm font-medium text-slate-700">{t('admin.adLinkUrl')}<input maxLength={500} type="text" placeholder="https://…" value={draft.linkUrl} onChange={event => update('linkUrl', event.target.value)} className="mt-1.5 !w-full" /></label></div>
+          {error && <p role="alert" className="text-sm text-red-700">{error}</p>}{notice && <p role="status" className="text-sm text-emerald-700">{notice}</p>}
+          <div className="flex flex-wrap gap-2 border-t border-slate-100 pt-4"><button disabled={saving} onClick={() => void save(false)} className="min-h-10 rounded-lg border border-slate-200 px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50">{t('admin.adSaveDraft')}</button><button disabled={saving || !draft.title.trim() || (!draft.message.trim() && !draft.imageDataUrl)} onClick={() => void save(true)} className="min-h-10 rounded-lg bg-indigo-600 px-4 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50">{draft.active ? t('admin.adUpdatePublish') : t('admin.adPublish')}</button>{draft.active && <button disabled={saving} onClick={() => void save(false)} className="min-h-10 rounded-lg border border-amber-200 px-4 text-sm font-semibold text-amber-800 hover:bg-amber-50 disabled:opacity-50">{t('admin.adUnpublish')}</button>}</div>
+        </div>
+      </section>
+      <section className="rounded-2xl border border-slate-200 bg-slate-50 p-5"><div className="flex items-center justify-between"><h3 className="font-semibold text-slate-900">{t('admin.adPreview')}</h3><StatusBadge tone={draft.active ? 'green' : 'slate'}>{draft.active ? t('admin.adLive') : t('admin.adHidden')}</StatusBadge></div><p className="mb-3 mt-1 text-sm text-slate-500">{t('admin.adPreviewHelp')}</p><div className="overflow-hidden rounded-xl border border-teal-100 bg-white shadow-sm">{draft.imageDataUrl && <img src={draft.imageDataUrl} alt={draft.title || t('admin.adImage')} className="max-h-72 w-full object-cover" />}<div className="px-4 py-3"><span className="text-[10px] font-bold uppercase tracking-wider text-teal-700">{t('landing.announcement')}</span><h4 className="mt-0.5 text-sm font-semibold text-slate-800">{draft.title || t('admin.adTitlePlaceholder')}</h4><p className="text-sm text-slate-600">{draft.message || t('admin.adMessagePlaceholder')}</p>{draft.linkUrl && <span className="mt-3 inline-flex rounded-lg bg-teal-50 px-3 py-2 text-sm font-semibold text-teal-800">{draft.linkLabel || t('landing.openAnnouncement')} →</span>}</div></div></section>
+    </div>}
+  </>;
 }
 
 function DashboardPage({ data, query }: { data: Overview; query: string }) {

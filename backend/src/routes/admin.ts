@@ -1,13 +1,25 @@
 import { Router } from 'express';
 import { isValidObjectId } from 'mongoose';
 import { z } from 'zod';
-import { Event, EventMember, Session, User } from '../models';
+import { Advertisement, Event, EventMember, Session, User } from '../models';
 import { Entry } from '../models/entry';
 import { Activity, Usage, today } from '../models/admin';
 import { requireAuth } from '../middleware/auth';
 import { AppError } from '../utils/http';
 
 const router = Router();
+
+router.get('/public-ad', async (_req, res) => {
+  const ads = await Advertisement.find({ _id: { $in: ['ad1', 'ad2', 'ad3', 'landing'] } }).lean();
+  const byId = new Map(ads.map(ad => [ad._id, ad]));
+  const publicAds = ['ad1', 'ad2', 'ad3'].map(slot => {
+    const ad = byId.get(slot) ?? (slot === 'ad1' ? byId.get('landing') : undefined);
+    return ad ? { ...ad, _id: slot } : undefined;
+  })
+    .filter(ad => ad?.active);
+  res.set('Cache-Control', 'no-store');
+  res.json({ success: true, data: publicAds });
+});
 
 router.post('/ping', requireAuth, async (_req, res) => {
   // Counts at most one minute per 55 seconds.
@@ -19,6 +31,29 @@ router.post('/ping', requireAuth, async (_req, res) => {
 });
 
 router.use('/admin', requireAuth, (_req, res, next) => next(res.locals.isAdmin ? undefined : new AppError(403, 'FORBIDDEN', 'Admin only')));
+
+router.get('/admin/ads', async (_req, res) => {
+  const ads = await Advertisement.find({ _id: { $in: ['ad1', 'ad2', 'ad3', 'landing'] } }).lean();
+  const byId = new Map(ads.map(ad => [ad._id, ad]));
+  res.json({ success: true, data: ['ad1', 'ad2', 'ad3'].map(slot => {
+    const ad = byId.get(slot) ?? (slot === 'ad1' ? byId.get('landing') : undefined);
+    return ad ? { ...ad, _id: slot, imageDataUrl: ad.imageDataUrl ?? '' } : { _id: slot, title: '', message: '', linkLabel: '', linkUrl: '', imageDataUrl: '', active: false };
+  }) });
+});
+router.put('/admin/ads/:slot', async (req, res) => {
+  const slot = req.params.slot;
+  if (!['ad1', 'ad2', 'ad3', 'all'].includes(slot)) throw new AppError(404, 'NOT_FOUND', 'Advertisement slot not found');
+  const input = z.object({
+    title: z.string().trim().max(100), message: z.string().trim().max(280),
+    linkLabel: z.string().trim().max(40), linkUrl: z.string().trim().max(500),
+    imageDataUrl: z.string().max(2_000_000).default('').refine(value => !value || /^data:image\/(?:png|jpeg|webp);base64,[a-z\d+/]+=*$/i.test(value), 'Upload a PNG, JPEG, or WebP image'),
+    active: z.boolean(),
+  }).refine(value => !value.linkUrl || /^https:\/\//i.test(value.linkUrl) || /^\/(?!\/)/.test(value.linkUrl), { path: ['linkUrl'], message: 'Use an HTTPS or site-relative URL' }).parse(req.body);
+  if (input.active && (!input.title || (!input.message && !input.imageDataUrl))) throw new AppError(400, 'VALIDATION', 'An active announcement needs a title and either a message or an image');
+  const slots = slot === 'all' ? ['ad1', 'ad2', 'ad3'] : [slot];
+  const ads = await Promise.all(slots.map(id => Advertisement.findByIdAndUpdate(id, { $set: input }, { upsert: true, new: true, setDefaultsOnInsert: true }).lean()));
+  res.json({ success: true, data: slot === 'all' ? ads : ads[0] });
+});
 
 // Admin sees accounts and usage, never amounts or donor details.
 router.get('/admin/overview', async (_req, res) => {
