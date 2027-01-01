@@ -49,7 +49,7 @@ router.put('/admin/ads/:slot', async (req, res) => {
     imageDataUrl: z.string().max(2_000_000).default('').refine(value => !value || /^data:image\/(?:png|jpeg|webp);base64,[a-z\d+/]+=*$/i.test(value), 'Upload a PNG, JPEG, or WebP image'),
     active: z.boolean(),
   }).refine(value => !value.linkUrl || /^https:\/\//i.test(value.linkUrl) || /^\/(?!\/)/.test(value.linkUrl), { path: ['linkUrl'], message: 'Use an HTTPS or site-relative URL' }).parse(req.body);
-  if (input.active && (!input.title || (!input.message && !input.imageDataUrl))) throw new AppError(400, 'VALIDATION', 'An active announcement needs a title and either a message or an image');
+  if (input.active && !input.title && !input.message && !input.imageDataUrl) throw new AppError(400, 'VALIDATION', 'An active announcement needs an image, title, or message');
   const slots = slot === 'all' ? ['ad1', 'ad2', 'ad3'] : [slot];
   const ads = await Promise.all(slots.map(id => Advertisement.findByIdAndUpdate(id, { $set: input }, { upsert: true, new: true, setDefaultsOnInsert: true }).lean()));
   res.json({ success: true, data: slot === 'all' ? ads : ads[0] });
