@@ -1,7 +1,7 @@
 import { FormEvent, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router-dom';
-import { CalendarDays, FileText, MapPin, Plus, Tag, Wallet, X } from 'lucide-react';
+import { CalendarDays, FileText, MapPin, PartyPopper, Plus, Tag, Wallet, X } from 'lucide-react';
 import { api } from './api';
 import { Art, TYPES } from './types';
 import AdvertisementCard from './AdvertisementCard';
@@ -104,7 +104,7 @@ export default function Events() {
           {events.map(ev => (
             <li key={ev._id} className="min-w-0 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
               <div className="relative">
-                {TYPES[ev.category] ? <Art k={ev.category} className="h-24 sm:h-32 lg:h-36" /> : <div className="flex h-24 items-center justify-center bg-slate-200 text-4xl sm:h-32 sm:text-6xl">{ICONS[ev.category]}</div>}
+                {ev.scope === 'personal' ? <div aria-hidden="true" className="flex h-24 items-center justify-center bg-gradient-to-br from-violet-500 via-fuchsia-500 to-orange-400 text-white sm:h-32 lg:h-36"><PartyPopper className="size-12 drop-shadow sm:size-16" strokeWidth={1.6} /></div> : TYPES[ev.category] ? <Art k={ev.category} className="h-24 sm:h-32 lg:h-36" /> : <div className="flex h-24 items-center justify-center bg-slate-200 text-4xl sm:h-32 sm:text-6xl">{ICONS[ev.category]}</div>}
                 <span className="absolute right-2 top-2 max-w-[calc(100%-1rem)] truncate rounded-full bg-white/95 px-2 py-1 text-[10px] font-semibold text-slate-700 shadow-sm sm:text-xs">{t(`status.${ev.status}`)}</span>
               </div>
               <div className="min-w-0 p-2.5 sm:p-4">
