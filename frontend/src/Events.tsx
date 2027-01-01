@@ -1,6 +1,6 @@
 import { FormEvent, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { CalendarDays, FileText, MapPin, PartyPopper, Plus, Tag, Wallet, X } from 'lucide-react';
 import { api } from './api';
 import { Art, TYPES } from './types';
@@ -9,14 +9,18 @@ import type { PublicAd } from './AdvertisementCard';
 const ICONS: Record<string, string> = { ganesh: '🌺', navratri: '🪔', college: '🎓', birthday: '🎂', wedding: '💍', corporate: '💼', cultural: '🎭', community: '🤝', charity: '💛', custom: '📒' };
 const CATEGORIES = ['ganesh','navratri','college','birthday','wedding','corporate','cultural','community','charity','custom'];
 const POSITIONS = ['admin','treasurer','president','vice_president','secretary','joint_secretary','member'];
-type EventItem = { _id: string; name: string; category: string; scope?: string; status: string; startDate?: string; endDate?: string; venue?: string };
+type EventItem = { _id: string; name: string; category: string; scope?: string; status: string; startDate?: string; endDate?: string; venue?: string; myRole?: string; canInviteMembers?: boolean };
 
 export default function Events() {
   const { t, i18n } = useTranslation();
+  const navigate = useNavigate();
   const [events, setEvents] = useState<EventItem[]>();
   const [myEventsAd, setMyEventsAd] = useState<PublicAd | null>(null);
   const [page, setPage] = useState(1);
-  const preset = useSearchParams()[0].get('type');
+  const [searchParams] = useSearchParams();
+  const preset = searchParams.get('type');
+  const openLedger = searchParams.get('tab') === 'ledger';
+  const openTeam = searchParams.get('tab') === 'team';
   const [category, setCategory] = useState(preset ?? 'ganesh');
   const [open, setOpen] = useState(!!preset);
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -24,6 +28,13 @@ export default function Events() {
   const [error, setError] = useState('');
   const load = () => { setError(''); setEvents(undefined); api(`/events?page=${page}`).then(setEvents).catch(() => setError('UNKNOWN')); };
   useEffect(load, [page]);
+  useEffect(() => {
+    if (openLedger && events?.length) navigate(`/events/${events[0]._id}?tab=ledger`, { replace: true });
+  }, [openLedger, events, navigate]);
+  useEffect(() => {
+    const teamEvent = events?.find(ev => ev.scope !== 'personal' && ev.category !== 'birthday' && (ev.myRole === 'owner' || ev.myRole === 'admin' || ev.canInviteMembers));
+    if (openTeam && teamEvent) navigate(`/events/${teamEvent._id}?tab=team`, { replace: true });
+  }, [openTeam, events, navigate]);
   useEffect(() => { api<PublicAd[]>('/public-ad').then(ads => setMyEventsAd(ads?.find(ad => ad._id === 'ad3') ?? null)).catch(() => setMyEventsAd(null)); }, []);
   useEffect(() => {
     const dialog = dialogRef.current;

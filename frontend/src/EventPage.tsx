@@ -17,7 +17,7 @@ export default function EventPage() {
   const { t, i18n } = useTranslation();
   const [params, setParams] = useSearchParams();
   const [event, setEvent] = useState<any>();
-  const [eventsList, setEventsList] = useState<{ _id: string; name: string }[]>([]);
+  const [eventsList, setEventsList] = useState<{ _id: string; name: string; category?: string; scope?: string; myRole?: string; canInviteMembers?: boolean }[]>([]);
   const [data, setData] = useState<{ entries: Entry[]; summary: Record<string, number> | null }>({ entries: [], summary: null });
   const [members, setMembers] = useState<any[]>([]);
   const tab = params.get('tab') ?? 'overview';
@@ -50,9 +50,9 @@ export default function EventPage() {
   const fail = (e: any) => setError(e.code ?? 'UNKNOWN');
   useEffect(() => { setEvent(undefined); setData({ entries: [], summary: null }); setMembers([]); setError(''); load().catch(fail); }, [id]);
   useEffect(() => {
-    if (tab !== 'ledger') return;
+    if (tab !== 'ledger' && tab !== 'team') return;
     let active = true;
-    api<{ _id: string; name: string }[]>('/events').then(list => { if (active) setEventsList(list); }).catch(() => {});
+    api<{ _id: string; name: string; category?: string; scope?: string; myRole?: string; canInviteMembers?: boolean }[]>('/events').then(list => { if (active) setEventsList(list); }).catch(() => {});
     return () => { active = false; };
   }, [tab]);
   useEffect(() => {

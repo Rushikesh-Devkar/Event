@@ -40,10 +40,17 @@ router.post('/', async (req, res) => {
 router.get('/', async (req, res) => {
   const page = z.coerce.number().int().min(1).default(1).parse(req.query.page);
   const userId = res.locals.userId;
-  const shared = await EventMember.find({ userId, active: true }).distinct('eventId');
+  const memberships = await EventMember.find({ userId, active: true }).select('eventId role canInviteMembers').lean();
+  const shared = memberships.map(member => member.eventId);
+  const membershipByEvent = new Map(memberships.map(member => [String(member.eventId), member]));
   const data = await Event.find({ $or: [{ ownerId: userId }, { _id: { $in: shared }, scope: { $ne: 'personal' } }] })
     .sort({ createdAt: -1 }).skip((page - 1) * 20).limit(20);
-  res.json({ success: true, data: data.map(e => e.ownerId.toString() === userId ? e : { ...e.toObject(), openingBalance: undefined, budget: undefined, target: undefined }) });
+  res.json({ success: true, data: data.map(e => {
+    const owner = e.ownerId.toString() === userId;
+    const member = membershipByEvent.get(String(e._id));
+    const safe = owner ? e.toObject() : { ...e.toObject(), openingBalance: undefined, budget: undefined, target: undefined };
+    return { ...safe, myRole: owner ? 'owner' : member?.role, canInviteMembers: owner || member?.role === 'admin' || !!member?.canInviteMembers };
+  }) });
 });
 router.get('/:eventId', requirePermission('event:view'), (_req, res) => {
   const { event, role, canInviteMembers } = res.locals;

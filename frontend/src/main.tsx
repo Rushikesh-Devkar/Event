@@ -12,6 +12,7 @@ import AuthPage from './AuthPage';
 import EventPage from './EventPage';
 import Events from './Events';
 import DesignFrames from './DesignFrames';
+import HelpCenter from './HelpCenter';
 
 const Admin = lazy(() => import('./Admin'));
 const Dashboard = lazy(() => import('./Dashboard'));
@@ -50,6 +51,8 @@ function AppContent({ user, changeLanguage, onLogout, onAuthDone }: {
   const location = useLocation();
   const isLandingPage = location.pathname === '/';
   const activeEventTab = new URLSearchParams(location.search).get('tab');
+  const ledgerHub = location.pathname === '/my-events' && activeEventTab === 'ledger';
+  const teamHub = location.pathname === '/my-events' && activeEventTab === 'team';
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   useEffect(() => setMobileNavOpen(false), [location.pathname]);
   if (location.pathname.startsWith('/admin')) {
@@ -60,10 +63,10 @@ function AppContent({ user, changeLanguage, onLogout, onAuthDone }: {
         {user && !isLandingPage && <aside className="hidden bg-gradient-to-b from-ink to-slate-900 p-3 text-slate-300 md:sticky md:top-0 md:flex md:h-screen md:w-60 md:shrink-0 md:flex-col md:items-stretch print:hidden">
           <Link to="/" className="mr-2 flex items-center text-white md:mb-6" aria-label="EventKhata"><img src="/eventkhata-logo-light.svg" alt="EventKhata" className="h-11 w-auto max-w-[190px]" /></Link>
           <NavLink to="/overview" end className={({ isActive }) => `flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 ${isActive ? 'bg-accent font-medium text-white shadow-lg' : 'hover:bg-white/10'}`}><span className="flex size-8 items-center justify-center rounded-lg bg-white/10"><LayoutDashboard size={17} /></span>{t('overview')}</NavLink>
-          <NavLink to="/my-events" className={({ isActive }) => `flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 ${isActive || (location.pathname.startsWith('/events/') && !['team', 'ledger'].includes(activeEventTab ?? '')) ? 'bg-accent font-medium text-white shadow-lg' : 'hover:bg-white/10'}`}><span className="flex size-8 items-center justify-center rounded-lg bg-white/10"><CalendarDays size={17} /></span>{t('myEvents')}</NavLink>
-          <NavLink to={location.pathname.startsWith('/events/') ? `${location.pathname}?tab=ledger` : '/my-events'} className={() => `flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 ${location.pathname.startsWith('/events/') && activeEventTab === 'ledger' ? 'bg-accent font-medium text-white shadow-lg' : 'hover:bg-white/10'}`}><span className="flex size-8 items-center justify-center rounded-lg bg-white/10"><BookOpen size={17} /></span>{t('ledger')}</NavLink>
-          <NavLink to={location.pathname.startsWith('/events/') ? `${location.pathname}?tab=team` : '/my-events'} className={() => `flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 ${location.pathname.startsWith('/events/') && activeEventTab === 'team' ? 'bg-accent font-medium text-white shadow-lg' : 'hover:bg-white/10'}`}><span className="flex size-8 items-center justify-center rounded-lg bg-white/10"><Users size={17} /></span>{t('eventUi.membersAndRoles')}</NavLink>
-          <NavLink to="/overview#help" className="flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 hover:bg-white/10"><span className="flex size-8 items-center justify-center rounded-lg bg-white/10"><CircleHelp size={17}/></span>{t('eventUi.help')}</NavLink>
+          <NavLink to="/my-events" className={({ isActive }) => `flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 ${(isActive && !ledgerHub && !teamHub) || (location.pathname.startsWith('/events/') && !['team', 'ledger'].includes(activeEventTab ?? '')) ? 'bg-accent font-medium text-white shadow-lg' : 'hover:bg-white/10'}`}><span className="flex size-8 items-center justify-center rounded-lg bg-white/10"><CalendarDays size={17} /></span>{t('myEvents')}</NavLink>
+          <NavLink to={location.pathname.startsWith('/events/') ? `${location.pathname}?tab=ledger` : '/my-events?tab=ledger'} className={() => `flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 ${ledgerHub || (location.pathname.startsWith('/events/') && activeEventTab === 'ledger') ? 'bg-accent font-medium text-white shadow-lg' : 'hover:bg-white/10'}`}><span className="flex size-8 items-center justify-center rounded-lg bg-white/10"><BookOpen size={17} /></span>{t('ledger')}</NavLink>
+          <NavLink to={location.pathname.startsWith('/events/') ? `${location.pathname}?tab=team` : '/my-events?tab=team'} className={() => `flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 ${teamHub || (location.pathname.startsWith('/events/') && activeEventTab === 'team') ? 'bg-accent font-medium text-white shadow-lg' : 'hover:bg-white/10'}`}><span className="flex size-8 items-center justify-center rounded-lg bg-white/10"><Users size={17} /></span>{t('eventUi.membersAndRoles')}</NavLink>
+          <NavLink to="/help" className={({ isActive }) => `flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 ${isActive ? 'bg-accent font-medium text-white shadow-lg' : 'hover:bg-white/10'}`}><span className="flex size-8 items-center justify-center rounded-lg bg-white/10"><CircleHelp size={17}/></span>{t('eventUi.help')}</NavLink>
           {user.isAdmin && <NavLink to="/admin" className={({ isActive }) => `flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 ${isActive ? 'bg-accent font-medium text-white shadow-lg' : 'hover:bg-white/10'}`}><span className="flex size-8 items-center justify-center rounded-lg bg-white/10">🛡️</span>Admin</NavLink>}
           <button className="mt-auto min-h-11 rounded-xl border border-white/20 px-3 py-2" onClick={onLogout}>⎋ {t('logout')}</button>
         </aside>}
@@ -94,6 +97,7 @@ function AppContent({ user, changeLanguage, onLogout, onAuthDone }: {
                 <NavLink to="/overview" end onClick={() => setMobileNavOpen(false)} className={({ isActive }) => `min-h-11 rounded-lg px-3 py-2 ${isActive ? 'bg-accent font-medium text-white' : 'hover:bg-white/10'}`}>{t('overview')}</NavLink>
                 <NavLink to="/my-events" end onClick={() => setMobileNavOpen(false)} className={({ isActive }) => `min-h-11 rounded-lg px-3 py-2 ${isActive ? 'bg-accent font-medium text-white' : 'hover:bg-white/10'}`}>{t('myEvents')}</NavLink>
                 {user.isAdmin && <NavLink to="/admin" onClick={() => setMobileNavOpen(false)} className="min-h-11 rounded-lg px-3 py-2 hover:bg-white/10">Admin</NavLink>}
+                <NavLink to="/help" onClick={() => setMobileNavOpen(false)} className={({ isActive }) => `min-h-11 rounded-lg px-3 py-2 ${isActive ? 'bg-accent font-medium text-white' : 'hover:bg-white/10'}`}>{t('eventUi.help')}</NavLink>
                 <button className="mt-auto min-h-11 rounded-lg border border-white/20 px-3 py-2 text-left" onClick={() => { setMobileNavOpen(false); void onLogout(); }}>⎋ {t('logout')}</button>
               </> : <>
                 <Link to="/#features" onClick={() => setMobileNavOpen(false)} className="min-h-11 rounded-lg px-3 py-2 hover:bg-white/10">{t('landing.navFeatures')}</Link>
@@ -108,11 +112,12 @@ function AppContent({ user, changeLanguage, onLogout, onAuthDone }: {
               </>}
             </nav>
           </aside>
-          <main className={['/login', '/register'].includes(location.pathname) ? 'w-full' : user && location.pathname.startsWith('/events/') ? 'w-full p-0 pb-20 md:p-0' : user && location.pathname === '/overview' ? 'w-full p-3 pb-24 sm:p-5 sm:pb-24 md:p-6' : location.pathname === '/' ? 'w-full p-4' : 'mx-auto w-full max-w-5xl p-4'}>
+          <main className={['/login', '/register'].includes(location.pathname) ? 'w-full' : user && location.pathname.startsWith('/events/') ? 'w-full p-0 pb-20 md:p-0' : user && ['/overview', '/help'].includes(location.pathname) ? 'w-full p-3 pb-24 sm:p-5 sm:pb-24 md:p-6' : location.pathname === '/' ? 'w-full p-4' : 'mx-auto w-full max-w-5xl p-4'}>
         <Routes>
           <Route path="/" element={<Landing loggedIn={!!user} />} />
           <Route path="/my-events" element={user ? <Events /> : <Navigate to="/login" />} />
           <Route path="/overview" element={user ? <Suspense fallback={<p className="p-2 text-sm text-slate-500">{t('loading')}</p>}><Dashboard userId={user.email} /></Suspense> : <Navigate to="/login" />} />
+          <Route path="/help" element={user ? <HelpCenter /> : <Navigate to="/login" />} />
           <Route path="/events/:id" element={user ? <EventPage /> : <Navigate to="/login" />} />
           <Route path="/design-frames" element={<DesignFrames />} />
           <Route path="/types/:key" element={<TypePage loggedIn={!!user} />} />
@@ -123,10 +128,10 @@ function AppContent({ user, changeLanguage, onLogout, onAuthDone }: {
           </main>
           {user && !isLandingPage && !['/login', '/register'].includes(location.pathname) && <nav aria-label={t('dashboard.mobileNavigation')} className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-slate-700 bg-[#142a2d] px-1 pt-1 pb-[max(0.3rem,env(safe-area-inset-bottom))] text-slate-300 shadow-[0_-4px_18px_rgba(15,23,42,0.08)] md:hidden print:hidden">
             <NavLink to="/overview" end className={({ isActive }) => `flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-[10px] font-semibold ${isActive ? 'bg-teal-100 text-accent' : ''}`}><LayoutDashboard size={19} />{t('overview')}</NavLink>
-            <NavLink to="/my-events" className={({ isActive }) => `flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-[10px] font-semibold ${isActive || (location.pathname.startsWith('/events/') && !['team', 'ledger'].includes(activeEventTab ?? '')) ? 'bg-teal-100 text-accent' : ''}`}><CalendarDays size={19} />{t('myEvents')}</NavLink>
-            <NavLink to={location.pathname.startsWith('/events/') ? `${location.pathname}?tab=ledger` : '/my-events'} className={() => `flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-[10px] font-semibold ${location.pathname.startsWith('/events/') && activeEventTab === 'ledger' ? 'bg-teal-100 text-accent' : ''}`}><BookOpen size={19} />{t('ledger')}</NavLink>
-            <NavLink to={location.pathname.startsWith('/events/') ? `${location.pathname}?tab=team` : '/my-events'} className={() => `flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-[9px] font-semibold ${location.pathname.startsWith('/events/') && activeEventTab === 'team' ? 'bg-teal-100 text-accent' : ''}`}><Users size={19} />{t('eventUi.membersAndRoles')}</NavLink>
-            <NavLink to="/overview#help" className="flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-[10px] font-semibold"><CircleHelp size={19} />{t('eventUi.help')}</NavLink>
+            <NavLink to="/my-events" className={({ isActive }) => `flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-[10px] font-semibold ${(isActive && !ledgerHub && !teamHub) || (location.pathname.startsWith('/events/') && !['team', 'ledger'].includes(activeEventTab ?? '')) ? 'bg-teal-100 text-accent' : ''}`}><CalendarDays size={19} />{t('myEvents')}</NavLink>
+            <NavLink to={location.pathname.startsWith('/events/') ? `${location.pathname}?tab=ledger` : '/my-events?tab=ledger'} className={() => `flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-[10px] font-semibold ${ledgerHub || (location.pathname.startsWith('/events/') && activeEventTab === 'ledger') ? 'bg-teal-100 text-accent' : ''}`}><BookOpen size={19} />{t('ledger')}</NavLink>
+            <NavLink to={location.pathname.startsWith('/events/') ? `${location.pathname}?tab=team` : '/my-events?tab=team'} className={() => `flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-[9px] font-semibold ${teamHub || (location.pathname.startsWith('/events/') && activeEventTab === 'team') ? 'bg-teal-100 text-accent' : ''}`}><Users size={19} />{t('eventUi.membersAndRoles')}</NavLink>
+            <NavLink to="/help" className={({ isActive }) => `flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-[10px] font-semibold ${isActive ? 'bg-teal-100 text-accent' : ''}`}><CircleHelp size={19} />{t('eventUi.help')}</NavLink>
           </nav>}
         </div>
       </div>

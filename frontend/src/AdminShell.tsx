@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { NavLink } from 'react-router-dom';
 import {
-  Activity, CalendarDays, ChevronDown, LayoutDashboard, LogOut, Menu, PanelLeftClose,
+  Activity, CalendarDays, ChevronDown, LayoutDashboard, LogOut, Menu, MessageSquareText, PanelLeftClose,
   PanelLeftOpen, Search, Users, X,
 } from 'lucide-react';
 import { Megaphone } from 'lucide-react';
@@ -25,6 +25,7 @@ const navigation = [
   { to: '/admin/events', label: 'events', icon: CalendarDays, end: false },
   { to: '/admin/activity', label: 'activity', icon: Activity, end: false },
   { to: '/admin/advertisement', label: 'advertisement', icon: Megaphone, end: false },
+  { to: '/admin/support', label: 'support', icon: MessageSquareText, end: false },
 ];
 
 export default function AdminShell({ title, name, email, search, onSearch, onLogout, onLanguageChange, children }: AdminShellProps) {

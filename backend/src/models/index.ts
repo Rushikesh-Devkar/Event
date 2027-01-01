@@ -59,3 +59,12 @@ export const Advertisement = model('Advertisement', new Schema({
   imageDataUrl: { type: String, maxlength: 2_000_000, default: '' },
   active: { type: Boolean, default: false },
 }, { timestamps: true, versionKey: false }));
+
+export const SupportTicket = model('SupportTicket', new Schema({
+  userId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
+  eventId: { type: Schema.Types.ObjectId, ref: 'Event' },
+  category: { type: String, enum: ['account', 'events', 'payments', 'receipts', 'team', 'other'], required: true },
+  subject: { type: String, required: true, trim: true, maxlength: 120 },
+  message: { type: String, required: true, trim: true, maxlength: 2000 },
+  status: { type: String, enum: ['open', 'in_progress', 'resolved'], default: 'open', index: true },
+}, { timestamps: true }));

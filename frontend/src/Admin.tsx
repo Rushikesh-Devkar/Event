@@ -147,7 +147,7 @@ export default function Admin({ user, onLogout, onLanguageChange }: {
   useEffect(() => { void load(); }, []);
 
   const page = location.pathname.replace(/\/+$/, '').split('/').pop() || 'admin';
-  const title = page === 'users' ? t('admin.users') : page === 'events' ? t('admin.events') : page === 'activity' ? t('admin.activity') : page === 'advertisement' ? t('admin.advertisement') : t('admin.dashboard');
+  const title = page === 'users' ? t('admin.users') : page === 'events' ? t('admin.events') : page === 'activity' ? t('admin.activity') : page === 'advertisement' ? t('admin.advertisement') : page === 'support' ? t('admin.support') : t('admin.dashboard');
   const query = search.trim().toLocaleLowerCase();
   const selectedUser = data?.users.find(item => item._id === selectedUserId);
 
@@ -180,7 +180,8 @@ export default function Admin({ user, onLogout, onLanguageChange }: {
           {page === 'events' && <EventsPage events={data.events} query={query} onAction={perform} pending={pendingAction} />}
           {page === 'activity' && <ActivityPage activity={data.activity} query={query} />}
           {page === 'advertisement' && <AdvertisementPage />}
-          {page !== 'users' && page !== 'events' && page !== 'activity' && page !== 'advertisement' && <DashboardPage data={data} query={query} />}
+          {page === 'support' && <SupportPage query={query} />}
+          {page !== 'users' && page !== 'events' && page !== 'activity' && page !== 'advertisement' && page !== 'support' && <DashboardPage data={data} query={query} />}
         </>
       )}
     </AdminShell>
@@ -494,6 +495,40 @@ function ActivityPage({ activity, query }: { activity: AdminActivity[]; query: s
       </section>
     </>
   );
+}
+
+type SupportTicket = {
+  _id: string; category: string; subject: string; message: string;
+  status: 'open' | 'in_progress' | 'resolved'; createdAt: string;
+  userId?: { name?: string; email?: string } | null;
+  eventId?: { name?: string } | null;
+};
+function SupportPage({ query }: { query: string }) {
+  const { t, i18n } = useTranslation();
+  const [tickets, setTickets] = useState<SupportTicket[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
+  const load = async () => {
+    setLoading(true); setError(false);
+    try { setTickets(await api<SupportTicket[]>('/admin/support')); }
+    catch { setError(true); }
+    finally { setLoading(false); }
+  };
+  useEffect(() => { void load(); }, []);
+  const filtered = tickets.filter(ticket => `${ticket.subject} ${ticket.message} ${ticket.userId?.name ?? ''} ${ticket.userId?.email ?? ''} ${ticket.eventId?.name ?? ''}`.toLocaleLowerCase().includes(query));
+  const updateStatus = async (ticket: SupportTicket, status: SupportTicket['status']) => {
+    try {
+      const updated = await api<SupportTicket>(`/admin/support/${ticket._id}`, 'PATCH', { status });
+      setTickets(current => current.map(item => item._id === ticket._id ? { ...item, status: updated.status } : item));
+    } catch { setError(true); }
+  };
+  const date = (value: string) => new Date(value).toLocaleString(`${i18n.language}-IN`, { dateStyle: 'medium', timeStyle: 'short' });
+  const statusTone = (status: SupportTicket['status']): 'green' | 'amber' | 'red' => status === 'resolved' ? 'green' : status === 'in_progress' ? 'amber' : 'red';
+  return <>
+    <PageHeading eyebrow={t('admin.management')} title={t('admin.support')} description={t('admin.supportDescription')} count={filtered.length} />
+    {error && <div role="alert" className="mb-4 flex items-center justify-between rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"><span>{t('admin.requestFailed')}</span><button onClick={() => void load()} className="font-semibold underline">{t('admin.tryAgain')}</button></div>}
+    {loading ? <div className="h-52 animate-pulse rounded-2xl bg-slate-200" /> : filtered.length ? <div className="space-y-3">{filtered.map(ticket => <article key={ticket._id} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5"><div className="flex flex-wrap items-start justify-between gap-3"><div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><h3 className="break-words font-semibold text-slate-900">{ticket.subject}</h3><StatusBadge tone={statusTone(ticket.status)}>{t(`helpCenter.status.${ticket.status}`)}</StatusBadge></div><p className="mt-1 text-xs text-slate-500">{ticket.userId?.name ?? t('admin.unknownUser')} · {ticket.userId?.email ?? ''} · {date(ticket.createdAt)}</p>{ticket.eventId?.name && <p className="mt-1 text-xs font-medium text-teal-700">{t('helpCenter.relatedEvent')}: {ticket.eventId.name}</p>}</div><label className="text-xs font-semibold text-slate-500">{t('admin.ticketStatus')}<select value={ticket.status} onChange={e => void updateStatus(ticket, e.target.value as SupportTicket['status'])} className="mt-1 block min-h-10 rounded-lg border-slate-200 text-sm text-slate-700"><option value="open">{t('helpCenter.status.open')}</option><option value="in_progress">{t('helpCenter.status.in_progress')}</option><option value="resolved">{t('helpCenter.status.resolved')}</option></select></label></div><p className="mt-4 whitespace-pre-wrap break-words text-sm leading-6 text-slate-700">{ticket.message}</p><p className="mt-3 text-xs font-medium text-slate-400">{t(`helpCenter.category.${ticket.category}`)}</p></article>)}</div> : <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-5 py-12 text-center text-sm text-slate-500">{t(query ? 'helpCenter.noResults' : 'admin.noSupportRequests')}</div>}
+  </>;
 }
 
 function ActivityRow({ item }: { item: AdminActivity }) {
