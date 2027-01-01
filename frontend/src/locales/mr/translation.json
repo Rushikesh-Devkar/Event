@@ -269,7 +269,7 @@
     "entryCount": "{{count}} नोंदी",
     "receiptDesigner": "पावती डिझाइनर",
     "memberCount": "{{count}} सदस्य",
-    "totalIncludingPending": "एकूण जमा + येणे",
+    "totalIncludingPending": "एकूण रक्कम + येणे बाकी",
     "totalIncome": "एकूण जमा",
     "incomeEntries": "जमा झालेल्या नोंदी",
     "totalExpenses": "एकूण खर्च",

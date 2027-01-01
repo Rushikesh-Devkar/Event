@@ -124,7 +124,7 @@ export default function Dashboard({ userId = 'account' }: { userId?: string }) {
 
         <section className="grid gap-4 lg:grid-cols-2">
           <article className="min-w-0 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-            <div className="flex flex-wrap items-start justify-between gap-2"><div><h2 className="font-bold">{t('week')}</h2><p className="text-sm text-slate-500">{t('dashboard.dailyIncome')}</p></div><div className="text-right"><strong className="text-lg">{money(totalWeek)}</strong><p className="text-xs text-slate-500">{t('dashboard.sevenDayTotal')}</p></div></div>
+            <div className="flex flex-wrap items-start justify-between gap-2"><div><h2 className="font-bold">{t('week')}</h2><p className="text-sm text-slate-500">{t('dashboard.dailyIncome')}</p></div><div className="text-right"><strong className="text-lg text-green-700">{money(totalWeek)}</strong><p className="text-xs text-slate-500">{t('dashboard.sevenDayTotal')}</p></div></div>
             <div className="mt-4 h-56 w-full sm:h-60">
               <ResponsiveContainer width="100%" height="100%"><AreaChart data={days} margin={{ top: 16, right: 4, left: 0, bottom: 0 }}>
                 <defs><linearGradient id="incomeFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#0f8b8d" stopOpacity={0.25} /><stop offset="100%" stopColor="#0f8b8d" stopOpacity={0.02} /></linearGradient></defs>
@@ -200,7 +200,8 @@ export default function Dashboard({ userId = 'account' }: { userId?: string }) {
 
 function StatCard({ label, value, hint, icon, tone, money }: { label: string; value: number; hint: string; icon: React.ReactNode; tone: 'mint' | 'green' | 'gray'; money: (amount: number) => string }) {
   const iconTone = tone === 'mint' ? 'bg-teal-100 text-teal-800' : tone === 'green' ? 'bg-green-100 text-green-800' : 'bg-slate-100 text-slate-600';
-  return <article className="min-w-0 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5"><div className="flex items-center justify-between gap-2"><p className="text-sm text-slate-500">{label}</p><span className={`flex size-10 shrink-0 items-center justify-center rounded-xl ${iconTone}`}>{icon}</span></div><strong className="mt-3 block break-words text-xl font-bold sm:text-2xl">{money(value)}</strong><p className="mt-1 truncate text-sm text-slate-500">{hint}</p></article>;
+  const amountTone = tone === 'gray' ? 'text-red-700' : 'text-green-700';
+  return <article className="min-w-0 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5"><div className="flex items-center justify-between gap-2"><p className="text-sm text-slate-500">{label}</p><span className={`flex size-10 shrink-0 items-center justify-center rounded-xl ${iconTone}`}>{icon}</span></div><strong className={`mt-3 block break-words text-xl font-bold sm:text-2xl ${amountTone}`}>{money(value)}</strong><p className="mt-1 truncate text-sm text-slate-500">{hint}</p></article>;
 }
 
 function compactMoney(value: number, language: string) {

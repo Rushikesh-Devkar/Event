@@ -20,8 +20,8 @@ export function Overview({ entries, summary, target }: { entries: Entry[]; summa
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
-        {card('today', chart[6].income, 'text-accent')}{card('income', summary.income, 'text-green-700')}{card('expense', summary.expense, 'text-red-700')}
-        {card('balance', summary.balance, '')}{card('receivable', summary.receivable, 'text-amber-700')}{card('payable', summary.payable, 'text-amber-700')}
+        {card('today', chart[6].income, 'text-green-700')}{card('income', summary.income, 'text-green-700')}{card('expense', summary.expense, 'text-red-700')}
+        {card('balance', summary.balance, 'text-green-700')}{card('receivable', summary.receivable, 'text-amber-700')}{card('payable', summary.payable, 'text-red-700')}
       </div>
       {!!target && <div className="panel">
         <p className="flex justify-between"><strong>{t('target')}</strong><span>{money(summary.income)} / {money(target)}</span></p>
@@ -49,7 +49,7 @@ export function Ledger({ entries, summary }: { entries: Entry[]; summary: Record
   const column = (kind: 'income' | 'expense', head: string) => (
     <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
       <p className={`flex justify-between px-4 py-3 font-bold ${head}`}><span>{t(kind)}</span><span>{money(summary[kind])}</span></p>
-      {entries.filter(e => e.kind === kind && !e.cancelReason && paidOf(e) > 0).map(e => <p key={e._id} className="flex justify-between gap-2 border-t border-slate-100 px-4 py-2"><span>{e.party}</span><span>{money(paidOf(e))}</span></p>)}
+      {entries.filter(e => e.kind === kind && !e.cancelReason && paidOf(e) > 0).map(e => <p key={e._id} className="flex justify-between gap-2 border-t border-slate-100 px-4 py-2"><span>{e.party}</span><span className={kind === 'income' ? 'font-semibold text-green-700' : 'font-semibold text-red-700'}>{money(paidOf(e))}</span></p>)}
     </div>
   );
   return (
@@ -58,7 +58,7 @@ export function Ledger({ entries, summary }: { entries: Entry[]; summary: Record
         <span>{t('openingLabel')}<br /><strong>{money(summary.opening)}</strong></span>
         <span className="text-green-700">+ {t('income')}<br /><strong>{money(summary.income)}</strong></span>
         <span className="text-red-700">− {t('expense')}<br /><strong>{money(summary.expense)}</strong></span>
-        <span className="rounded-lg bg-teal-50 px-4 text-accent">{t('balance')}<br /><strong className="text-xl">{money(summary.balance)}</strong></span>
+        <span className="rounded-lg bg-teal-50 px-4 text-green-700">{t('balance')}<br /><strong className="text-xl">{money(summary.balance)}</strong></span>
       </div>
       <div className="grid gap-3 md:grid-cols-2">{column('income', 'bg-green-50 text-green-800')}{column('expense', 'bg-red-50 text-red-800')}</div>
       <button className="btn print:hidden" onClick={() => window.print()}>{t('print')}</button>
@@ -81,13 +81,13 @@ export function Vendors({ entries, onDocument }: { entries: Entry[]; onDocument?
   return (
     <div className="panel">
       <div className="hidden overflow-x-auto md:block"><table className="w-full text-left vendor-table"><thead><tr className="text-slate-500"><th>{t('eventUi.vendor')}</th><th>{t('eventUi.work')}</th><th>{t('eventUi.paymentMethod')}</th><th>{t('paid')}</th><th>{t('pending')}</th><th>{t('eventUi.documents')}</th></tr></thead>
-        <tbody>{[...list.values()].map(v => <tr key={v.name} className="border-t border-slate-100"><td className="py-3"><strong>{v.name}</strong>{v.phone&&<small className="block text-slate-500">{v.phone}</small>}</td><td>{v.work || '—'}</td><td>{v.mode === '—' ? '—' : t(`mode.${v.mode}`)}</td><td>{money(v.paid)}</td><td className={v.due ? 'text-red-700' : ''}>{money(v.due)}</td><td><div className="vendor-doc-buttons"><button onClick={()=>onDocument?.(v.last)}><FileText size={15}/>{t('eventUi.viewBill')}</button><button onClick={()=>onDocument?.(v.last)}><ReceiptText size={15}/>{t('eventUi.viewReceipt')}</button></div></td></tr>)}</tbody></table>
+        <tbody>{[...list.values()].map(v => <tr key={v.name} className="border-t border-slate-100"><td className="py-3"><strong>{v.name}</strong>{v.phone&&<small className="block text-slate-500">{v.phone}</small>}</td><td>{v.work || '—'}</td><td>{v.mode === '—' ? '—' : t(`mode.${v.mode}`)}</td><td className="font-semibold text-red-700">{money(v.paid)}</td><td className="font-semibold text-red-700">{money(v.due)}</td><td><div className="vendor-doc-buttons"><button onClick={()=>onDocument?.(v.last)}><FileText size={15}/>{t('eventUi.viewBill')}</button><button onClick={()=>onDocument?.(v.last)}><ReceiptText size={15}/>{t('eventUi.viewReceipt')}</button></div></td></tr>)}</tbody></table>
       </div>
       <div className="divide-y divide-slate-100 md:hidden vendor-cards">{[...list.values()].map(v => <article key={v.name} className="space-y-2 py-3 first:pt-0 last:pb-0">
         <h3 className="break-words font-semibold">{v.name}</h3>
         <p className="break-words text-sm text-slate-500">{v.work || '—'} · {v.mode === '—' ? '—' : t(`mode.${v.mode}`)}</p>
         {v.phone && <p className="break-all text-sm text-slate-500">{t('phone')}: {v.phone}</p>}
-        <div className="grid grid-cols-2 gap-3 text-sm"><p className="break-words"><span className="block text-slate-500">{t('paid')}</span><strong>{money(v.paid)}</strong></p><p className="break-words"><span className="block text-slate-500">{t('pending')}</span><strong className={v.due ? 'text-red-700' : ''}>{money(v.due)}</strong></p></div>
+        <div className="grid grid-cols-2 gap-3 text-sm"><p className="break-words"><span className="block text-slate-500">{t('paid')}</span><strong className="text-red-700">{money(v.paid)}</strong></p><p className="break-words"><span className="block text-slate-500">{t('pending')}</span><strong className="text-red-700">{money(v.due)}</strong></p></div>
         <div className="vendor-doc-buttons"><button onClick={()=>onDocument?.(v.last)}><FileText size={15}/>{t('eventUi.viewBill')}</button><button onClick={()=>onDocument?.(v.last)}><ReceiptText size={15}/>{t('eventUi.viewReceipt')}</button></div>
       </article>)}</div>
     </div>

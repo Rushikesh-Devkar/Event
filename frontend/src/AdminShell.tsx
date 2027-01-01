@@ -41,7 +41,7 @@ export default function AdminShell({ title, name, email, search, onSearch, onLog
     }`}>
       <div className={`flex h-[72px] items-center border-b border-white/10 ${collapsed && !mobile ? 'justify-center px-3' : 'gap-3 px-5'}`}>
         {(!collapsed || mobile) ? (
-          <img src="/eventkhata-logo.svg" alt="EventKhata" className="h-11 w-auto max-w-[205px] rounded-lg bg-white p-1" />
+          <img src="/eventkhata-logo-light.svg" alt="EventKhata" className="h-11 w-auto max-w-[205px]" />
         ) : (
           <img src="/eventkhata-icon.svg" alt="EventKhata" className="size-10 shrink-0 rounded-lg" />
         )}
@@ -64,6 +64,12 @@ export default function AdminShell({ title, name, email, search, onSearch, onLog
       <div className={`border-t border-white/10 p-4 ${collapsed && !mobile ? 'text-center' : ''}`}>
         {(!collapsed || mobile) && <p className="text-xs text-slate-500">{t('admin.accountManagement')}</p>}
         {(!collapsed || mobile) && <p className="mt-1 text-[11px] text-slate-600">EventKhata · Admin</p>}
+        <button type="button" title={collapsed && !mobile ? t('logout') : undefined} aria-label={t('logout')}
+          onClick={async () => { setLogoutError(false); try { await onLogout(); } catch { setLogoutError(true); } }}
+          className={`mt-3 flex min-h-11 w-full items-center gap-3 rounded-lg border border-white/10 px-3 text-sm font-medium text-slate-300 transition-colors hover:bg-white/10 hover:text-white ${collapsed && !mobile ? 'justify-center px-0' : ''}`}>
+          <LogOut size={18} />{(!collapsed || mobile) && <span>{t('logout')}</span>}
+        </button>
+        {logoutError && (!collapsed || mobile) && <p role="alert" className="mt-2 text-xs text-red-400">{t('admin.logoutFailed')}</p>}
       </div>
     </aside>
   );
