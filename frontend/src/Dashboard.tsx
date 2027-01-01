@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState } from 'react';
+import { FormEvent, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Activity, ArrowDownRight, ArrowUpRight, Check, Circle, ListChecks, Target } from 'lucide-react';
+import { Activity, ArrowDownRight, ArrowUpRight, Check, Circle, ListChecks, Plus, Target, Trash2 } from 'lucide-react';
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { api } from './api';
 import { Entry, useMoney } from './Money';
@@ -9,7 +9,9 @@ import { Entry, useMoney } from './Money';
 type EventSummary = { _id: string; name: string; category: string; target?: number };
 type Summary = { income: number; expense: number; balance: number; receivable: number; payable: number };
 type DashboardData = { entries: Entry[]; summary: Summary | null };
+type TaskItem = { id: string; text: string; done: boolean };
 const defaultTasks = ['confirmVenue', 'checkContributions', 'sendUpdate', 'reviewExpenses'];
+const makeTaskId = () => typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
 export default function Dashboard({ userId = 'account' }: { userId?: string }) {
   const { t, i18n } = useTranslation();
@@ -27,18 +29,34 @@ export default function Dashboard({ userId = 'account' }: { userId?: string }) {
     return () => { current = false; };
   }, [id]);
   const storageKey = `eventkhata:dashboard-tasks:${userId}:${id}`;
-  const [taskState, setTaskState] = useState<{ eventId: string; completed: string[] } | null>(null);
+  const [taskState, setTaskState] = useState<{ eventId: string; tasks: TaskItem[] } | null>(null);
+  const [newTask, setNewTask] = useState('');
   useEffect(() => {
     if (!id) return;
+    setNewTask('');
     try {
       const saved = localStorage.getItem(storageKey);
-      setTaskState({ eventId: id, completed: saved ? JSON.parse(saved) : [] });
+      const parsed: unknown = saved ? JSON.parse(saved) : [];
+      if (Array.isArray(parsed) && parsed.every(item => item && typeof item === 'object' && 'id' in item && 'text' in item && 'done' in item)) {
+        setTaskState({
+          eventId: id,
+          tasks: (parsed as TaskItem[]).map(item => ({ id: String(item.id), text: String(item.text), done: Boolean(item.done) })),
+        });
+      } else if (Array.isArray(parsed) && parsed.every(item => typeof item === 'string')) {
+        const legacy = (parsed as string[])
+          .filter(key => defaultTasks.includes(key))
+          .map(key => ({ id: key, text: i18n.t(`dashboard.tasks.${key}`), done: true }));
+        setTaskState({ eventId: id, tasks: legacy });
+      } else {
+        setTaskState({ eventId: id, tasks: [] });
+      }
     } catch {
-      setTaskState({ eventId: id, completed: [] });
+      setTaskState({ eventId: id, tasks: [] });
     }
-  }, [id, storageKey]);
+  }, [id, storageKey, i18n]);
   useEffect(() => {
-    if (taskState?.eventId === id) localStorage.setItem(storageKey, JSON.stringify(taskState.completed));
+    if (taskState?.eventId !== id) return;
+    try { localStorage.setItem(storageKey, JSON.stringify(taskState.tasks)); } catch { /* storage blocked */ }
   }, [id, storageKey, taskState]);
 
   const event = events?.find(e => e._id === id);
@@ -56,7 +74,30 @@ export default function Dashboard({ userId = 'account' }: { userId?: string }) {
   }), [data, i18n.language]);
   const totalWeek = days.reduce((total, day) => total + day.income, 0);
   const goalPercent = event?.target && summary ? Math.min(100, Math.round(summary.income / event.target * 100)) : 0;
-  const completedTasks = taskState?.eventId === id ? taskState.completed : [];
+  const tasks = taskState?.eventId === id ? taskState.tasks : [];
+  const completedCount = tasks.filter(task => task.done).length;
+  const addTask = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const text = newTask.trim();
+    if (!text || !id) return;
+    setTaskState(current => ({
+      eventId: id,
+      tasks: [...(current?.eventId === id ? current.tasks : []), { id: makeTaskId(), text, done: false }],
+    }));
+    setNewTask('');
+  };
+  const toggleTask = (taskId: string) => {
+    setTaskState(current => ({
+      eventId: id,
+      tasks: (current?.eventId === id ? current.tasks : []).map(item => item.id === taskId ? { ...item, done: !item.done } : item),
+    }));
+  };
+  const deleteTask = (taskId: string) => {
+    setTaskState(current => ({
+      eventId: id,
+      tasks: (current?.eventId === id ? current.tasks : []).filter(item => item.id !== taskId),
+    }));
+  };
 
   if (error) return <p role="alert">{t('errors.UNKNOWN')}</p>;
   if (!events) return <p>{t('loading')}</p>;
@@ -111,17 +152,46 @@ export default function Dashboard({ userId = 'account' }: { userId?: string }) {
         </section>
 
         <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-          <div className="mb-2 flex flex-wrap items-center justify-between gap-3"><div><h2 className="flex items-center gap-2 font-bold"><ListChecks className="text-accent" size={21} />{t('dashboard.taskList')}</h2><p className="text-sm text-slate-500">{t('dashboard.taskCount', { done: completedTasks.length, count: defaultTasks.length })}</p></div><Link to="/my-events" className="text-sm font-semibold text-accent hover:underline">{t('myEvents')}</Link></div>
-          <ul className="divide-y divide-slate-100">
-            {defaultTasks.map(task => {
-              const done = completedTasks.includes(task);
-              return <li key={task}><button type="button" className="flex min-h-14 w-full items-center gap-3 py-3 text-left" aria-pressed={done} onClick={() => setTaskState(current => ({ eventId: id, completed: done ? (current?.completed ?? []).filter(item => item !== task) : [...(current?.completed ?? []), task] }))}>
-                {done ? <Check className="shrink-0 rounded-full bg-accent p-1 text-white" size={25} /> : <Circle className="shrink-0 text-slate-300" size={25} />}
-                <span className={`min-w-0 flex-1 text-sm sm:text-base ${done ? 'text-slate-500 line-through' : 'text-ink'}`}>{t(`dashboard.tasks.${task}`)}</span>
-                <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs ${done ? 'bg-green-100 text-green-800' : 'bg-slate-100 text-slate-600'}`}>{done ? t('dashboard.done') : t('dashboard.todayTag')}</span>
-              </button></li>;
-            })}
-          </ul>
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-3"><div><h2 className="flex items-center gap-2 font-bold"><ListChecks className="text-accent" size={21} />{t('dashboard.taskList')}</h2><p className="text-sm text-slate-500">{tasks.length ? t('dashboard.taskCount', { done: completedCount, count: tasks.length }) : event?.name}</p></div><Link to="/my-events" className="text-sm font-semibold text-accent hover:underline">{t('myEvents')}</Link></div>
+          <form onSubmit={addTask} className="mb-3 flex flex-col gap-2 sm:flex-row">
+            <input
+              type="text"
+              value={newTask}
+              onChange={e => setNewTask(e.target.value)}
+              maxLength={160}
+              placeholder={t('dashboard.addTaskPlaceholder')}
+              aria-label={t('dashboard.addTaskPlaceholder')}
+              className="min-h-11 flex-1 !rounded-lg !border-slate-200 text-sm focus:!border-accent focus:outline-none focus:ring-2 focus:ring-teal-100"
+            />
+            <button type="submit" disabled={!newTask.trim()} className="btn flex min-h-11 shrink-0 items-center justify-center gap-1.5 !rounded-lg text-sm">
+              <Plus size={18} />
+              {t('dashboard.addTask')}
+            </button>
+          </form>
+          {tasks.length ? (
+            <ul className="divide-y divide-slate-100">
+              {tasks.map(task => (
+                <li key={task.id} className="flex items-center gap-2 py-1">
+                  <button type="button" className="flex min-h-12 min-w-0 flex-1 items-center gap-3 py-2 text-left" aria-pressed={task.done} onClick={() => toggleTask(task.id)}>
+                    {task.done ? <Check className="shrink-0 rounded-full bg-accent p-1 text-white" size={25} /> : <Circle className="shrink-0 text-slate-300" size={25} />}
+                    <span className={`min-w-0 flex-1 break-words text-sm sm:text-base ${task.done ? 'text-slate-500 line-through' : 'text-ink'}`}>{task.text}</span>
+                    <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs ${task.done ? 'bg-green-100 text-green-800' : 'bg-slate-100 text-slate-600'}`}>{task.done ? t('dashboard.done') : t('pending')}</span>
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={t('dashboard.deleteTask')}
+                    title={t('dashboard.deleteTask')}
+                    onClick={() => deleteTask(task.id)}
+                    className="flex size-10 shrink-0 items-center justify-center rounded-lg text-slate-400 transition hover:bg-red-50 hover:text-red-600"
+                  >
+                    <Trash2 size={17} />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="rounded-lg border border-dashed border-slate-200 bg-slate-50 px-4 py-6 text-center text-sm text-slate-500">{t('dashboard.noTasks')}</p>
+          )}
         </section>
       </> : <p className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-amber-900">{t('errors.FORBIDDEN')}</p>}
     </div>
