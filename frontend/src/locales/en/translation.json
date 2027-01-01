@@ -269,7 +269,7 @@
     "entryCount": "{{count}} entries",
     "receiptDesigner": "Receipt designer",
     "memberCount": "{{count}} members",
-    "totalIncludingPending": "Total including pending",
+    "totalIncludingPending": "Total amount + pending",
     "totalIncome": "Total income",
     "incomeEntries": "Income entries",
     "totalExpenses": "Total expenses",
