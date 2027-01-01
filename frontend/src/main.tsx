@@ -75,7 +75,7 @@ function AppContent({ user, changeLanguage, onLogout, onAuthDone }: {
               <a href="#events" className="text-sm font-medium text-slate-700 hover:text-accent">{t('landing.navEvents')}</a>
               <a href="#how-it-works" className="text-sm font-medium text-slate-700 hover:text-accent">{t('landing.navHow')}</a>
             </nav>}
-            <label className="flex shrink-0 items-center"><select aria-label={t('language')} className="!w-auto !max-w-[108px] !rounded-full !px-2 text-sm md:!max-w-none md:!px-3" value={i18n.language} onChange={e => changeLanguage(e.target.value)}>
+            <label className="flex shrink-0 items-center"><select aria-label={t('language')} className="!h-9 !min-h-9 !w-[94px] !max-w-[94px] !rounded-full !py-1 !pl-2 !pr-5 text-xs md:!h-auto md:!min-h-[44px] md:!w-auto md:!max-w-none md:!px-3 md:!py-2 md:text-sm" value={i18n.language} onChange={e => changeLanguage(e.target.value)}>
               <option value="mr">मराठी</option><option value="en">English</option><option value="hi">हिन्दी</option></select></label>
             {user ? <span className="flex max-w-10 items-center gap-2 truncate rounded-full bg-slate-100 py-1 pl-1 pr-1 md:max-w-48 md:pr-3"><span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-teal-100 font-bold text-teal-800">{user.name[0]}</span><span className="hidden truncate md:inline">{user.name}</span></span>
               : <><Link to="/login" className="hidden md:inline-flex">{t('login')}</Link><Link to="/register" className="btn hidden !min-h-11 md:inline-flex">{t('register')}</Link></>}
@@ -86,7 +86,7 @@ function AppContent({ user, changeLanguage, onLogout, onAuthDone }: {
           {mobileNavOpen && <button aria-label={t('admin.closeOverlay')} className="fixed inset-0 z-40 bg-slate-950/40 md:hidden" onClick={() => setMobileNavOpen(false)} />}
           <aside id="mobile-navigation" className={`fixed inset-y-0 left-0 z-50 flex w-[min(84vw,300px)] flex-col bg-gradient-to-b from-ink to-slate-900 p-4 text-slate-200 shadow-2xl transition-transform duration-200 md:hidden ${mobileNavOpen ? 'translate-x-0' : '-translate-x-full'}`} aria-hidden={!mobileNavOpen}>
             <div className="mb-6 flex h-12 items-center justify-between border-b border-white/10 pb-3">
-              <img src="/eventkhata-logo.svg" alt="EventKhata" className="h-9 w-auto max-w-[190px] rounded bg-white p-1" />
+              <img src="/eventkhata-logo-light.svg" alt="EventKhata" className="h-9 w-auto max-w-[190px]" />
               <button type="button" className="flex size-11 items-center justify-center rounded-lg hover:bg-white/10" aria-label={t('admin.closeNavigation')} onClick={() => setMobileNavOpen(false)}><X size={20} /></button>
             </div>
             <nav className="flex flex-col gap-1" aria-label={t('landing.footerNavigation')}>
@@ -103,7 +103,7 @@ function AppContent({ user, changeLanguage, onLogout, onAuthDone }: {
                   ? <Link to="/overview" onClick={() => setMobileNavOpen(false)} className="mt-3 min-h-11 rounded-lg px-3 py-2 hover:bg-white/10">{t('overview')}</Link>
                   : <>
                     <Link to="/login" onClick={() => setMobileNavOpen(false)} className="mt-3 min-h-11 rounded-lg px-3 py-2 hover:bg-white/10">{t('login')}</Link>
-                    <Link to="/register" onClick={() => setMobileNavOpen(false)} className="min-h-11 rounded-lg bg-accent px-3 py-2 font-semibold text-white">{t('landing.startFree')}</Link>
+                    <Link to="/register" onClick={() => setMobileNavOpen(false)} className={`min-h-11 rounded-lg px-3 py-2 font-semibold ${location.pathname === '/register' ? 'bg-accent text-white' : 'text-slate-200 hover:bg-white/10'}`}>{t('landing.startFree')}</Link>
                   </>}
               </>}
             </nav>
