@@ -90,7 +90,7 @@ function AppContent({ user, changeLanguage, onLogout, onAuthDone }: {
               <button type="button" className="flex size-11 items-center justify-center rounded-lg hover:bg-white/10" aria-label={t('admin.closeNavigation')} onClick={() => setMobileNavOpen(false)}><X size={20} /></button>
             </div>
             <nav className="flex flex-col gap-1" aria-label={t('landing.footerNavigation')}>
-              {user && !isLandingPage ? <>
+              {user ? <>
                 <NavLink to="/overview" end onClick={() => setMobileNavOpen(false)} className={({ isActive }) => `min-h-11 rounded-lg px-3 py-2 ${isActive ? 'bg-accent font-medium text-white' : 'hover:bg-white/10'}`}>{t('overview')}</NavLink>
                 <NavLink to="/my-events" end onClick={() => setMobileNavOpen(false)} className={({ isActive }) => `min-h-11 rounded-lg px-3 py-2 ${isActive ? 'bg-accent font-medium text-white' : 'hover:bg-white/10'}`}>{t('myEvents')}</NavLink>
                 {user.isAdmin && <NavLink to="/admin" onClick={() => setMobileNavOpen(false)} className="min-h-11 rounded-lg px-3 py-2 hover:bg-white/10">Admin</NavLink>}
