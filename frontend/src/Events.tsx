@@ -61,7 +61,9 @@ export default function Events() {
     setBusy(true); setError('');
     const paise = (v: string) => Math.round(Number(v || 0) * 100);
     try {
-      const initialMembers = POSITIONS.flatMap(position => f[`initial_${position}`]?.trim() ? [{ email: f[`initial_${position}`].trim(), position, canInviteMembers: f[`invite_${position}`] === 'on' }] : []);
+      const byEmail = new Map<string, { email: string; positions: string[] }>();
+      POSITIONS.forEach(position => { const email = f[`initial_${position}`]?.trim().toLowerCase(); if (email) { const current = byEmail.get(email) ?? { email, positions: [] }; current.positions.push(position); byEmail.set(email, current); } });
+      const initialMembers = [...byEmail.values()];
       await api('/events', 'POST', { ...f, startDate: f.startDate || undefined, endDate: f.endDate || undefined, openingBalance: paise(f.openingBalance), budget: paise(f.budget), initialMembers });
       setOpen(false);
       if (page === 1) load(); else setPage(1);
@@ -100,7 +102,7 @@ export default function Events() {
               <label className="block"><span className="mb-1.5 flex items-center gap-2 font-semibold"><Wallet size={17} className="text-slate-500" />{t('opening')}</span><input name="openingBalance" inputMode="decimal" /></label>
               <label className="block"><span className="mb-1.5 flex items-center gap-2 font-semibold"><Wallet size={17} className="text-slate-500" />{t('budget')}</span><input name="budget" inputMode="decimal" /></label>
               <label className="block sm:col-span-2"><span className="mb-1.5 flex items-center gap-2 font-semibold"><FileText size={17} className="text-slate-500" />{t('descriptionLabel')}<span className="ml-auto text-xs font-normal text-slate-500">{t('optional')}</span></span><textarea name="description" rows={3} maxLength={2000} placeholder={t('descriptionPlaceholder')} className="w-full resize-y rounded-md border border-slate-300 bg-white px-3 py-2" /></label>
-              {category !== 'birthday' && <details className="rounded-xl border border-slate-200 bg-slate-50 p-3 sm:col-span-2"><summary className="cursor-pointer font-semibold">{t('eventUi.setupTeamAtCreation')}</summary><p className="mb-3 mt-1 text-sm text-slate-500">{t('eventUi.setupTeamHelp')}</p><div className="grid gap-3 sm:grid-cols-2">{POSITIONS.map(position=><label key={position} className="block">{t(`eventUi.memberPositions.${position}`)}<input type="email" name={`initial_${position}`} placeholder={t('eventUi.registeredEmailPlaceholder')} /><span className="mt-2 flex items-center gap-2 text-xs font-normal text-slate-600"><input type="checkbox" name={`invite_${position}`} className="size-4 accent-teal-700" />{t('eventUi.grantInvitePermission')}</span></label>)}</div></details>}
+              {category !== 'birthday' && <details className="rounded-xl border border-slate-200 bg-slate-50 p-3 sm:col-span-2"><summary className="cursor-pointer font-semibold">{t('eventUi.setupTeamAtCreation')}</summary><p className="mb-3 mt-1 text-sm text-slate-500">{t('eventUi.setupTeamHelp')}</p><div className="grid gap-3 sm:grid-cols-2">{POSITIONS.map(position=><label key={position} className="block">{t(`eventUi.memberPositions.${position}`)}<input type="email" name={`initial_${position}`} placeholder={t('eventUi.registeredEmailPlaceholder')} /></label>)}</div></details>}
               {error && <p role="alert" className="text-sm font-medium text-red-700 sm:col-span-2">{t(`errors.${error}`, t('errors.UNKNOWN'))}</p>}
             </div>
             <footer className="grid shrink-0 grid-cols-[auto_1fr] gap-3 border-t border-slate-200 bg-white p-3 sm:flex sm:justify-end sm:px-6 sm:py-4">
