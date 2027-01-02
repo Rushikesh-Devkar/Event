@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ArrowDownRight, ArrowUpRight, FileText, Printer, ReceiptText, Scale, Search, Wallet } from 'lucide-react';
-export type Entry = { _id: string; kind: 'income' | 'expense'; party: string; phone?: string; category?: string; amount: number; payments: { amount: number; mode: string; date: string }[]; receiptNo?: number; receiptImageDataUrl?: string; purchaseImageDataUrl?: string; cancelReason?: string };
+export type Entry = { _id: string; kind: 'income' | 'expense'; party: string; phone?: string; category?: string; address?: string; description?: string; referenceNo?: string; entryDate?: string; amount: number; payments: { amount: number; mode: string; date: string }[]; receiptNo?: number; receiptImageDataUrl?: string; purchaseImageDataUrl?: string; cancelReason?: string; canEdit?: boolean };
 export const paidOf = (e: Entry) => e.payments.reduce((n, p) => n + p.amount, 0);
 export function useMoney() {
   const { i18n } = useTranslation();
@@ -22,7 +22,7 @@ export function Overview({ entries, summary, target }: { entries: Entry[]; summa
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
         {card('today', chart[6].income, 'text-green-700')}{card('income', summary.income, 'text-green-700')}{card('expense', summary.expense, 'text-red-700')}
-        {card('balance', summary.balance, 'text-green-700')}{card('receivable', summary.receivable, 'text-amber-700')}{card('payable', summary.payable, 'text-red-700')}
+        {card('receivable', summary.receivable, 'text-amber-700')}{card('payable', summary.payable, 'text-red-700')}
       </div>
       {!!target && <div className="panel">
         <p className="flex justify-between"><strong>{t('target')}</strong><span>{money(summary.income)} / {money(target)}</span></p>

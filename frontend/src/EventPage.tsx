@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { api } from './api';
 import EventWorkspace from './EventWorkspace';
 import { useMoney } from './Money';
-type Entry = { _id: string; kind: 'income' | 'expense'; party: string; phone?: string; category?: string; amount: number; payments: { amount: number; mode: string; date: string }[]; receiptNo?: number; cancelReason?: string };
+type Entry = { _id: string; kind: 'income' | 'expense'; party: string; phone?: string; category?: string; address?: string; description?: string; referenceNo?: string; entryDate?: string; amount: number; payments: { amount: number; mode: string; date: string }[]; receiptNo?: number; receiptImageDataUrl?: string; purchaseImageDataUrl?: string; cancelReason?: string; canEdit?: boolean };
 const paidOf = (e: Entry) => e.payments.reduce((n, p) => n + p.amount, 0);
 const paise = (v: string) => /^\d{1,10}(\.\d{1,2})?$/.test(v || '0') ? Math.round(Number(v || 0) * 100) : NaN;
 const MODES = ['cash', 'upi', 'bank', 'cheque'];
@@ -105,6 +105,32 @@ export default function EventPage() {
       setBusy(false);
     }
   }
+  async function updateEntry(entry: Entry, e: FormEvent<HTMLFormElement>): Promise<boolean> {
+    const form = e.currentTarget, f = values(e);
+    const amount = paise(f.total), paid = paise(f.paid);
+    if (!f.party.trim()) { setError('required'); return false; }
+    if (!(amount > 0) || !(paid >= 0 && paid <= amount)) { setError('amount'); return false; }
+    setError('');
+    setBusy(true);
+    try {
+      await api(`${base}/entries/${entry._id}`, 'PATCH', {
+        party: f.party, phone: f.phone, category: f.category, address: f.address, description: f.description,
+        referenceNo: f.referenceNo, ...(f.entryDate && { entryDate: f.entryDate }), amount, paid, mode: f.mode,
+        ...(f.receiptImageDataUrl !== undefined && { receiptImageDataUrl: f.receiptImageDataUrl }),
+        ...(f.purchaseImageDataUrl !== undefined && { purchaseImageDataUrl: f.purchaseImageDataUrl }),
+      });
+      try { await load(); } catch (error) { fail(error); }
+      return true;
+    } catch (error) {
+      fail(error);
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function deleteEntry(entry: Entry, reason: string) {
+    await run(() => api(`${base}/entries/${entry._id}`, 'DELETE', { reason }));
+  }
   function pay(entry: Entry, e: FormEvent<HTMLFormElement>) {
     const f = values(e), amount = paise(f.amount);
     if (!(amount > 0)) return setError('amount');
@@ -158,5 +184,5 @@ export default function EventPage() {
       </div>
     </div>
   );
-  return <EventWorkspace id={id} event={event} events={eventsList} onSelectEvent={nextId => navigate(`/events/${nextId}?tab=ledger`)} enhanced={event.category !== 'birthday'} entries={data.entries} summary={data.summary} members={members} role={role} tab={tab} onTab={setTab} error={error} busy={busy} onExport={exportCsv} onAdd={addEntry} onPay={pay} onCancel={(entry) => { const reason = prompt(t('reason')); if (reason && reason.trim().length >= 3) run(() => api(`${base}/entries/${entry._id}/cancel`, 'POST', { reason: reason.trim() })); }} onInvite={inviteMember} onUpdateMember={updateMember} onRemoveMember={removeMember} onReceipt={setReceipt} onClose={() => confirm(t('closeAsk')) && run(() => api(`${base}/close`, 'POST'))} />;
+  return <EventWorkspace id={id} event={event} events={eventsList} onSelectEvent={nextId => navigate(`/events/${nextId}?tab=ledger`)} enhanced={event.category !== 'birthday'} entries={data.entries} summary={data.summary} members={members} role={role} tab={tab} onTab={setTab} error={error} busy={busy} onExport={exportCsv} onAdd={addEntry} onUpdateEntry={updateEntry} onDeleteEntry={deleteEntry} onPay={pay} onCancel={(entry) => { const reason = prompt(t('reason')); if (reason && reason.trim().length >= 3) run(() => api(`${base}/entries/${entry._id}/cancel`, 'POST', { reason: reason.trim() })); }} onInvite={inviteMember} onUpdateMember={updateMember} onRemoveMember={removeMember} onReceipt={setReceipt} onClose={() => confirm(t('closeAsk')) && run(() => api(`${base}/close`, 'POST'))} />;
 }
