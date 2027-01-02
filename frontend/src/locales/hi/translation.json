@@ -326,6 +326,8 @@
     "registeredEmailPlaceholder": "पंजीकृत ईमेल पता",
     "chooseRole": "आयोजन में प्रवेश अधिकार चुनें",
     "choosePosition": "समिति में पद चुनें",
+    "accessHint": "इस सदस्य को आयोजन में क्या करने की अनुमति है।",
+    "positionHint": "आयोजन की समिति में उसका पद।",
     "accessRole": "अधिकार",
     "memberPositions": {
       "admin": "एडमिन",

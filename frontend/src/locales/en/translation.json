@@ -326,6 +326,8 @@
     "registeredEmailPlaceholder": "Registered email address",
     "chooseRole": "Choose event access",
     "choosePosition": "Choose a committee position",
+    "accessHint": "What this member can do in the event.",
+    "positionHint": "Their role in the event committee.",
     "accessRole": "Access",
     "memberPositions": {
       "admin": "Admin",

@@ -326,6 +326,8 @@
     "registeredEmailPlaceholder": "नोंदणीकृत ईमेल पत्ता",
     "chooseRole": "कार्यक्रमातील प्रवेश अधिकार निवडा",
     "choosePosition": "मंडळातील पद निवडा",
+    "accessHint": "या सदस्याला कार्यक्रमात काय करण्याची परवानगी आहे.",
+    "positionHint": "कार्यक्रमाच्या मंडळातील त्याचे पद.",
     "accessRole": "अधिकार",
     "memberPositions": {
       "admin": "ॲडमिन",
