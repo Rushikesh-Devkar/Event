@@ -211,7 +211,19 @@
     "loginLink": "Log in",
     "showPassword": "Show password",
     "hidePassword": "Hide password",
-    "footer": "EventKhata · Celebrations · Accounts · Trust"
+    "footer": "EventKhata · Celebrations · Accounts · Trust",
+    "shortBadge": "Event management",
+    "emailOtpNote": "A 6-digit verification OTP will be sent to this email",
+    "confirmPasswordLabel": "Confirm password",
+    "confirmPasswordPlaceholder": "Re-enter password",
+    "acceptTermsPrefix": "I agree to the",
+    "termsLink": "Terms & Conditions",
+    "acceptTermsSuffix": "",
+    "createAndSendOtp": "Create Account & Send OTP",
+    "loginWithOtp": "Log in with Email OTP",
+    "otpNextStep": "OTP and Forgot Password screens will be added in the next step.",
+    "privacy": "Privacy",
+    "termsShort": "Terms"
   },
   "landing": {
     "navFeatures": "Features",

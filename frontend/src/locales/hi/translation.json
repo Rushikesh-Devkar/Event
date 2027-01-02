@@ -211,7 +211,19 @@
     "loginLink": "लॉगिन करें",
     "showPassword": "पासवर्ड दिखाएँ",
     "hidePassword": "पासवर्ड छिपाएँ",
-    "footer": "EventKhata · उत्सव · हिसाब · विश्वास"
+    "footer": "EventKhata · उत्सव · हिसाब · विश्वास",
+    "shortBadge": "उत्सव प्रबंधन",
+    "emailOtpNote": "इस ईमेल पर 6-अंकों का सत्यापन OTP भेजा जाएगा",
+    "confirmPasswordLabel": "पासवर्ड की पुष्टि करें",
+    "confirmPasswordPlaceholder": "पासवर्ड दोबारा डालें",
+    "acceptTermsPrefix": "मैं",
+    "termsLink": "नियम और शर्तों",
+    "acceptTermsSuffix": "से सहमत हूँ",
+    "createAndSendOtp": "खाता बनाएँ और OTP भेजें",
+    "loginWithOtp": "ईमेल OTP से लॉगिन करें",
+    "otpNextStep": "OTP और पासवर्ड रीसेट स्क्रीन अगले चरण में जोड़ी जाएँगी।",
+    "privacy": "गोपनीयता",
+    "termsShort": "नियम"
   },
   "landing": {
     "navFeatures": "विशेषताएँ",

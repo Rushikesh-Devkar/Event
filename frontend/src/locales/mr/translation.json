@@ -211,7 +211,19 @@
     "loginLink": "लॉगिन करा",
     "showPassword": "पासवर्ड दाखवा",
     "hidePassword": "पासवर्ड लपवा",
-    "footer": "EventKhata · उत्सव · हिशोब · विश्वास"
+    "footer": "EventKhata · उत्सव · हिशोब · विश्वास",
+    "shortBadge": "उत्सव व्यवस्थापन",
+    "emailOtpNote": "या ईमेलवर ६-अंकी पडताळणी OTP पाठवला जाईल",
+    "confirmPasswordLabel": "पासवर्डची खात्री करा",
+    "confirmPasswordPlaceholder": "पासवर्ड पुन्हा टाका",
+    "acceptTermsPrefix": "मी",
+    "termsLink": "अटी आणि शर्तींशी",
+    "acceptTermsSuffix": "सहमत आहे",
+    "createAndSendOtp": "खाते तयार करा आणि OTP पाठवा",
+    "loginWithOtp": "ईमेल OTP ने लॉगिन करा",
+    "otpNextStep": "OTP आणि पासवर्ड रीसेट स्क्रीन पुढील टप्प्यात जोडल्या जातील.",
+    "privacy": "गोपनीयता",
+    "termsShort": "अटी"
   },
   "landing": {
     "navFeatures": "वैशिष्ट्ये",
