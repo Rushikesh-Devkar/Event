@@ -8,6 +8,8 @@
   "register": "Create account",
   "logout": "Log out",
   "language": "Language",
+  "nightMode": "Night mode",
+  "lightMode": "Light mode",
   "tagline": "Every event, every rupee accounted for",
   "myEvents": "My events",
   "newEvent": "New event",

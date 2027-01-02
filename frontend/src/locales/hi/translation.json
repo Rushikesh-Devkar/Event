@@ -8,6 +8,8 @@
   "register": "खाता बनाएँ",
   "logout": "लॉगआउट",
   "language": "भाषा",
+  "nightMode": "नाइट मोड",
+  "lightMode": "लाइट मोड",
   "tagline": "हर आयोजन, हर रुपये का हिसाब",
   "myEvents": "मेरे आयोजन",
   "newEvent": "नया आयोजन",

@@ -2,9 +2,10 @@ import { lazy, StrictMode, Suspense, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Link, NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { BookOpen, CalendarDays, CircleHelp, LayoutDashboard, Menu, Users, X } from 'lucide-react';
+import { BookOpen, CalendarDays, CircleHelp, LayoutDashboard, Menu, Moon, Sun, Users, X } from 'lucide-react';
 import i18n from './i18n';
 import './index.css';
+import { useTheme } from './theme';
 import { api, refresh } from './api';
 import TypePage from './TypePage';
 import Landing from './Landing';
@@ -48,6 +49,7 @@ function AppContent({ user, changeLanguage, onLogout, onAuthDone }: {
   onAuthDone: () => Promise<void>;
 }) {
   const { t } = useTranslation();
+  const { dark, toggleTheme } = useTheme();
   const location = useLocation();
   const isLandingPage = location.pathname === '/';
   const activeEventTab = new URLSearchParams(location.search).get('tab');
@@ -68,11 +70,27 @@ function AppContent({ user, changeLanguage, onLogout, onAuthDone }: {
           <NavLink to={location.pathname.startsWith('/events/') ? `${location.pathname}?tab=team` : '/my-events?tab=team'} className={() => `flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 ${teamHub || (location.pathname.startsWith('/events/') && activeEventTab === 'team') ? 'bg-accent font-medium text-white shadow-lg' : 'hover:bg-white/10'}`}><span className="flex size-8 items-center justify-center rounded-lg bg-white/10"><Users size={17} /></span>{t('eventUi.membersAndRoles')}</NavLink>
           <NavLink to="/help" className={({ isActive }) => `flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 ${isActive ? 'bg-accent font-medium text-white shadow-lg' : 'hover:bg-white/10'}`}><span className="flex size-8 items-center justify-center rounded-lg bg-white/10"><CircleHelp size={17}/></span>{t('eventUi.help')}</NavLink>
           {user.isAdmin && <NavLink to="/admin" className={({ isActive }) => `flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 ${isActive ? 'bg-accent font-medium text-white shadow-lg' : 'hover:bg-white/10'}`}><span className="flex size-8 items-center justify-center rounded-lg bg-white/10">🛡️</span>Admin</NavLink>}
-          <button className="mt-auto min-h-11 rounded-xl border border-white/20 px-3 py-2" onClick={onLogout}>⎋ {t('logout')}</button>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={dark}
+            aria-label={t(dark ? 'lightMode' : 'nightMode')}
+            onClick={toggleTheme}
+            className="mt-auto mb-2 flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 text-left transition hover:bg-white/10"
+          >
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-white/10">
+              {dark ? <Sun size={17} className="text-amber-300" /> : <Moon size={17} className="text-sky-200" />}
+            </span>
+            <span className="flex-1 text-sm font-medium">{t(dark ? 'lightMode' : 'nightMode')}</span>
+            <span className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors ${dark ? 'bg-accent' : 'bg-white/20'}`} aria-hidden="true">
+              <span className={`inline-block size-4 rounded-full bg-white shadow transition-transform ${dark ? 'translate-x-6' : 'translate-x-1'}`} />
+            </span>
+          </button>
+          <button className="min-h-11 rounded-xl border border-white/20 px-3 py-2" onClick={onLogout}>⎋ {t('logout')}</button>
         </aside>}
         <div className="min-w-0 flex-1">
           {!['/login', '/register'].includes(location.pathname) && <header className="sticky top-0 z-30 flex h-16 flex-nowrap items-center justify-end gap-2 border-b border-slate-200 bg-white px-3 py-2 shadow-sm print:hidden md:h-auto md:flex-wrap md:gap-3 md:px-4 md:py-3">
-            <Link to="/" className={`mr-auto flex min-w-0 items-center ${user && !isLandingPage ? 'md:hidden' : ''}`} aria-label="EventKhata"><img src="/eventkhata-logo.svg" alt="EventKhata" className="h-9 w-auto max-w-[150px]" /></Link>
+            <Link to="/" className={`mr-auto flex min-w-0 items-center ${user && !isLandingPage ? 'md:hidden' : ''}`} aria-label="EventKhata"><img src={dark ? '/eventkhata-logo-light.svg' : '/eventkhata-logo.svg'} alt="EventKhata" className="h-9 w-auto max-w-[150px]" /></Link>
             {isLandingPage && <nav className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-7 md:flex" aria-label={t('landing.footerNavigation')}>
               <a href="#features" className="text-sm font-medium text-slate-700 hover:text-accent">{t('landing.navFeatures')}</a>
               <a href="#events" className="text-sm font-medium text-slate-700 hover:text-accent">{t('landing.navEvents')}</a>
@@ -92,17 +110,45 @@ function AppContent({ user, changeLanguage, onLogout, onAuthDone }: {
               <img src="/eventkhata-logo-light.svg" alt="EventKhata" className="h-9 w-auto max-w-[190px]" />
               <button type="button" className="flex size-11 items-center justify-center rounded-lg hover:bg-white/10" aria-label={t('admin.closeNavigation')} onClick={() => setMobileNavOpen(false)}><X size={20} /></button>
             </div>
-            <nav className="flex flex-col gap-1" aria-label={t('landing.footerNavigation')}>
+            <nav className="flex flex-1 flex-col gap-1" aria-label={t('landing.footerNavigation')}>
               {user ? <>
                 <NavLink to="/overview" end onClick={() => setMobileNavOpen(false)} className={({ isActive }) => `min-h-11 rounded-lg px-3 py-2 ${isActive ? 'bg-accent font-medium text-white' : 'hover:bg-white/10'}`}>{t('overview')}</NavLink>
                 <NavLink to="/my-events" end onClick={() => setMobileNavOpen(false)} className={({ isActive }) => `min-h-11 rounded-lg px-3 py-2 ${isActive ? 'bg-accent font-medium text-white' : 'hover:bg-white/10'}`}>{t('myEvents')}</NavLink>
                 {user.isAdmin && <NavLink to="/admin" onClick={() => setMobileNavOpen(false)} className="min-h-11 rounded-lg px-3 py-2 hover:bg-white/10">Admin</NavLink>}
                 <NavLink to="/help" onClick={() => setMobileNavOpen(false)} className={({ isActive }) => `min-h-11 rounded-lg px-3 py-2 ${isActive ? 'bg-accent font-medium text-white' : 'hover:bg-white/10'}`}>{t('eventUi.help')}</NavLink>
-                <button className="mt-auto min-h-11 rounded-lg border border-white/20 px-3 py-2 text-left" onClick={() => { setMobileNavOpen(false); void onLogout(); }}>⎋ {t('logout')}</button>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={dark}
+                  aria-label={t(dark ? 'lightMode' : 'nightMode')}
+                  onClick={toggleTheme}
+                  className="mt-auto mb-2 flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-left hover:bg-white/10"
+                >
+                  {dark ? <Sun size={18} className="text-amber-300" /> : <Moon size={18} className="text-sky-200" />}
+                  <span className="flex-1 text-sm font-medium">{t(dark ? 'lightMode' : 'nightMode')}</span>
+                  <span className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors ${dark ? 'bg-accent' : 'bg-white/20'}`} aria-hidden="true">
+                    <span className={`inline-block size-4 rounded-full bg-white shadow transition-transform ${dark ? 'translate-x-6' : 'translate-x-1'}`} />
+                  </span>
+                </button>
+                <button className="min-h-11 rounded-lg border border-white/20 px-3 py-2 text-left" onClick={() => { setMobileNavOpen(false); void onLogout(); }}>⎋ {t('logout')}</button>
               </> : <>
                 <Link to="/#features" onClick={() => setMobileNavOpen(false)} className="min-h-11 rounded-lg px-3 py-2 hover:bg-white/10">{t('landing.navFeatures')}</Link>
                 <Link to="/#events" onClick={() => setMobileNavOpen(false)} className="min-h-11 rounded-lg px-3 py-2 hover:bg-white/10">{t('landing.navEvents')}</Link>
                 <Link to="/#how-it-works" onClick={() => setMobileNavOpen(false)} className="min-h-11 rounded-lg px-3 py-2 hover:bg-white/10">{t('landing.navHow')}</Link>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={dark}
+                  aria-label={t(dark ? 'lightMode' : 'nightMode')}
+                  onClick={toggleTheme}
+                  className="mt-2 flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-left hover:bg-white/10"
+                >
+                  {dark ? <Sun size={18} className="text-amber-300" /> : <Moon size={18} className="text-sky-200" />}
+                  <span className="flex-1 text-sm font-medium">{t(dark ? 'lightMode' : 'nightMode')}</span>
+                  <span className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors ${dark ? 'bg-accent' : 'bg-white/20'}`} aria-hidden="true">
+                    <span className={`inline-block size-4 rounded-full bg-white shadow transition-transform ${dark ? 'translate-x-6' : 'translate-x-1'}`} />
+                  </span>
+                </button>
                 {user
                   ? <Link to="/overview" onClick={() => setMobileNavOpen(false)} className="mt-3 min-h-11 rounded-lg px-3 py-2 hover:bg-white/10">{t('overview')}</Link>
                   : <>

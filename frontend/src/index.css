@@ -35,3 +35,262 @@ html { scroll-behavior: smooth; scroll-padding-top: 76px; }
   aside .relative > div:nth-child(5) article { padding: 8px; }
   aside .relative > ul { margin-top: 8px; font-size: 10px; line-height: 1rem; }
 }
+
+/* Night mode (screen only so printed receipts/ledgers stay white) */
+@media screen {
+  html.dark body {
+    background-color: #0b1120;
+    color: #e2e8f0;
+  }
+
+  /* Neutral surfaces */
+  html.dark .bg-white,
+  html.dark .panel,
+  html.dark dialog,
+  html.dark .auth-form-card {
+    background-color: #111a2b;
+    color: #e2e8f0;
+  }
+  html.dark .bg-white\/95 { background-color: rgb(17 26 43 / 0.95); }
+  html.dark .bg-white\/90 { background-color: rgb(17 26 43 / 0.9); }
+  html.dark .bg-slate-50,
+  html.dark .bg-\[\#f3f6f7\] { background-color: #0b1120; }
+  html.dark .bg-slate-50\/80,
+  html.dark .bg-slate-50\/40 { background-color: #152036; }
+  html.dark .bg-slate-100 { background-color: #1b2840; }
+  html.dark .bg-slate-200 { background-color: #25344f; }
+  html.dark .hover\:bg-slate-50:hover,
+  html.dark .hover\:bg-slate-100:hover { background-color: #1e2d47; }
+
+  /* Borders & dividers */
+  html.dark .border-slate-100,
+  html.dark .border-slate-200,
+  html.dark .border-slate-300,
+  html.dark .panel { border-color: #26354d; }
+  html.dark .divide-slate-100 > :not(:first-child) { border-color: #223047; }
+
+  /* Text contrast */
+  html.dark .text-ink,
+  html.dark .text-slate-900,
+  html.dark .text-slate-800 { color: #f1f5f9; }
+  html.dark .text-slate-700,
+  html.dark .text-slate-600 { color: #cbd5e1; }
+  html.dark .text-slate-500,
+  html.dark .text-slate-400 { color: #94a3b8; }
+
+  /* Inputs & selects */
+  html.dark input:not([type="checkbox"]):not([type="radio"]),
+  html.dark select,
+  html.dark textarea {
+    background-color: #0f172a !important;
+    border-color: #334155 !important;
+    color: #f1f5f9 !important;
+  }
+  html.dark input::placeholder,
+  html.dark textarea::placeholder { color: #64748b; }
+  html.dark select option {
+    background-color: #0f172a;
+    color: #f1f5f9;
+  }
+  html.dark header select {
+    background-color: #162238 !important;
+    border-color: #334155 !important;
+  }
+  html.dark .event-search input {
+    background-color: transparent !important;
+    border-color: transparent !important;
+  }
+
+  /* Semantic tinted backgrounds & text */
+  html.dark .bg-teal-50,
+  html.dark .bg-teal-100 { background-color: rgb(15 139 141 / 0.22); }
+  html.dark .bg-emerald-50,
+  html.dark .bg-emerald-50\/60,
+  html.dark .bg-green-50,
+  html.dark .bg-green-100 { background-color: rgb(16 185 129 / 0.16); }
+  html.dark .bg-rose-50,
+  html.dark .bg-rose-50\/60,
+  html.dark .bg-red-50,
+  html.dark .bg-red-100 { background-color: rgb(244 63 94 / 0.16); }
+  html.dark .bg-amber-50,
+  html.dark .bg-amber-100 { background-color: rgb(245 158 11 / 0.16); }
+  html.dark .bg-sky-50 { background-color: rgb(14 165 233 / 0.16); }
+  html.dark .bg-indigo-50,
+  html.dark .bg-indigo-100 { background-color: rgb(99 102 241 / 0.2); }
+
+  html.dark .from-emerald-50 {
+    --tw-gradient-from: rgb(16 185 129 / 0.22);
+    --tw-gradient-to: #111a2b;
+  }
+  html.dark .via-green-50\/70 { --tw-gradient-via: rgb(16 185 129 / 0.1); }
+  html.dark .from-rose-50 {
+    --tw-gradient-from: rgb(244 63 94 / 0.22);
+    --tw-gradient-to: #111a2b;
+  }
+  html.dark .via-red-50\/70 { --tw-gradient-via: rgb(244 63 94 / 0.1); }
+  html.dark .from-teal-50\/80 {
+    --tw-gradient-from: rgb(15 139 141 / 0.22);
+    --tw-gradient-to: #111a2b;
+  }
+  html.dark .to-white { --tw-gradient-to: #111a2b; }
+  html.dark .border-emerald-100,
+  html.dark .border-emerald-200 { border-color: rgb(16 185 129 / 0.35); }
+  html.dark .border-rose-100,
+  html.dark .border-rose-200 { border-color: rgb(244 63 94 / 0.35); }
+  html.dark .border-teal-100 { border-color: rgb(20 184 166 / 0.35); }
+  html.dark .border-amber-200 { border-color: rgb(245 158 11 / 0.35); }
+  html.dark .ring-teal-200 { --tw-ring-color: rgb(45 212 191 / 0.35); }
+  html.dark .ring-emerald-200 { --tw-ring-color: rgb(52 211 153 / 0.35); }
+  html.dark .ring-sky-200 { --tw-ring-color: rgb(56 189 248 / 0.35); }
+  html.dark .ring-amber-200 { --tw-ring-color: rgb(251 191 36 / 0.35); }
+
+  html.dark .hover\:bg-emerald-50\/45:hover { background-color: rgb(16 185 129 / 0.14); }
+  html.dark .hover\:bg-rose-50\/45:hover { background-color: rgb(244 63 94 / 0.14); }
+
+  html.dark .text-teal-800,
+  html.dark .text-teal-700,
+  html.dark .text-accent { color: #2dd4bf; }
+  html.dark .text-emerald-900,
+  html.dark .text-emerald-800,
+  html.dark .text-emerald-700,
+  html.dark .text-green-800,
+  html.dark .text-green-700 { color: #4ade80; }
+  html.dark .text-rose-900,
+  html.dark .text-rose-800,
+  html.dark .text-rose-700,
+  html.dark .text-red-700,
+  html.dark .text-red-600 { color: #fb7185; }
+  html.dark .text-amber-900,
+  html.dark .text-amber-700 { color: #fbbf24; }
+  html.dark .text-sky-700 { color: #38bdf8; }
+  html.dark .text-indigo-700 { color: #a5b4fc; }
+
+  /* Landing page hero gradient */
+  html.dark .bg-\[linear-gradient\(120deg\,\#dff3f1_0\%\,\#eff9f8_45\%\,\#ffffff_100\%\)\] {
+    background-image: linear-gradient(120deg, #0b252a 0%, #0f1f2b 50%, #0b1120 100%);
+  }
+
+  /* Event workspace & custom CSS components */
+  html.dark .event-workspace {
+    --ek-ink: #e2e8f0;
+    --ek-line: #2a3952;
+    color: #e2e8f0;
+  }
+  html.dark .event-heading-card,
+  html.dark .event-summary-card,
+  html.dark .event-method-card,
+  html.dark .event-entry-form,
+  html.dark .event-search,
+  html.dark .event-table-wrap,
+  html.dark .event-pay-panel,
+  html.dark .event-detail-modal,
+  html.dark .event-invite-modal,
+  html.dark .event-entry-modal,
+  html.dark .event-receipt-modal,
+  html.dark .event-designer-options,
+  html.dark .event-secondary,
+  html.dark .event-danger,
+  html.dark .event-receipt-designer,
+  html.dark .event-back,
+  html.dark .vendor-doc-buttons button,
+  html.dark .event-role-option,
+  html.dark .event-layout-options button,
+  html.dark .event-method-select button {
+    background-color: #111a2b;
+    border-color: #2a3952;
+    color: #e2e8f0;
+  }
+  html.dark .event-heading-main {
+    background: linear-gradient(100deg, #2b1d14, #111a2b 72%);
+  }
+  html.dark .event-heading-copy p,
+  html.dark .event-tabs button,
+  html.dark .event-summary-card > div,
+  html.dark .event-method-card small,
+  html.dark .event-table-wrap td small,
+  html.dark .event-empty,
+  html.dark .event-detail-modal header p,
+  html.dark .event-invite-modal header p,
+  html.dark .event-entry-modal header p,
+  html.dark .event-receipt-modal header p,
+  html.dark .event-detail-copy small,
+  html.dark .event-role-option small,
+  html.dark .event-share-link p,
+  html.dark .event-preview-top,
+  html.dark .event-search { color: #94a3b8; }
+  html.dark .event-tabs button.active { color: #fb923c; border-bottom-color: #fb923c; }
+  html.dark .event-receipt-designer,
+  html.dark .event-secondary,
+  html.dark .vendor-doc-buttons button,
+  html.dark .event-org { color: #fdba74; }
+  html.dark .event-live,
+  html.dark .event-status { background-color: rgb(16 185 129 / 0.18); color: #4ade80; }
+  html.dark .event-status.due { background-color: rgb(245 158 11 / 0.18); color: #fbbf24; }
+  html.dark .event-role-pill { background-color: rgb(234 88 12 / 0.2); border-color: rgb(251 146 60 / 0.4); color: #fdba74; }
+  html.dark .event-table-wrap th { background-color: #162238; color: #cbd5e1; }
+  html.dark .event-table-wrap th,
+  html.dark .event-table-wrap td,
+  html.dark .event-detail-rows article,
+  html.dark .event-doc-content p,
+  html.dark .event-detail-modal > header,
+  html.dark .event-invite-modal > header,
+  html.dark .event-entry-modal > header,
+  html.dark .event-receipt-modal > header,
+  html.dark .event-detail-modal footer,
+  html.dark .event-invite-modal footer,
+  html.dark .event-entry-modal form > footer,
+  html.dark .event-receipt-modal > footer {
+    background-color: #111a2b;
+    border-color: #24334a;
+  }
+  html.dark .event-table-wrap th { background-color: #162238; }
+  html.dark .event-row-actions button { color: #94a3b8; }
+  html.dark .event-row-actions button:hover,
+  html.dark .event-icon-button:hover { background-color: #1e2d47; color: #f1f5f9; }
+  html.dark .event-detail-total { background-color: #162238; border-color: #24334a; color: #cbd5e1; }
+  html.dark .event-total-box,
+  html.dark .event-share-link,
+  html.dark .event-grant-invite,
+  html.dark .event-detail-copy em { background-color: #162238; border-color: #2a3952; color: #cbd5e1; }
+  html.dark .event-role-option.selected,
+  html.dark .event-method-select button.selected { background-color: rgb(15 139 141 / 0.2); border-color: #2dd4bf; color: #5eead4; }
+  html.dark .event-summary-card.teal strong,
+  html.dark .event-summary-card.orange strong,
+  html.dark .event-summary-card.green strong,
+  html.dark .event-method-card.income b,
+  html.dark .income-table .event-amount,
+  html.dark .event-detail-modal.income .event-detail-total b,
+  html.dark .event-detail-modal.income .event-detail-rows article > strong { color: #4ade80; }
+  html.dark .event-summary-card.red strong,
+  html.dark .event-method-card.expense b,
+  html.dark .expense-table .event-amount,
+  html.dark .event-detail-modal.expense .event-detail-total b,
+  html.dark .event-detail-modal.expense .event-detail-rows article > strong,
+  html.dark .event-danger { color: #fb7185; }
+  html.dark .event-summary-card.amber strong { color: #fbbf24; }
+  html.dark .event-summary-card i,
+  html.dark .event-method-icon,
+  html.dark .event-detail-icon,
+  html.dark .event-invite-icon { background-color: rgb(255 255 255 / 0.08); }
+  html.dark .event-method-icon { color: #5eead4; }
+  html.dark .event-method-icon.cash { color: #4ade80; }
+  html.dark .event-detail-rows article > strong small { background-color: rgb(15 139 141 / 0.22); color: #5eead4; }
+
+  /* Keep receipt paper crisp white so previews look realistic */
+  html.dark .event-preview-paper {
+    background-color: #ffffff;
+    color: #20262e;
+  }
+  html.dark .event-preview-paper .text-slate-500 { color: #64748b; }
+
+  /* Recharts contrast */
+  html.dark .recharts-cartesian-grid line { stroke: #26354d; }
+  html.dark .recharts-text { fill: #94a3b8; }
+  html.dark .recharts-default-tooltip {
+    background-color: #162238 !important;
+    border-color: #334155 !important;
+    color: #f1f5f9 !important;
+  }
+  html.dark .recharts-tooltip-item,
+  html.dark .recharts-tooltip-label { color: #f1f5f9 !important; }
+}

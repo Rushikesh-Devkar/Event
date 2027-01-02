@@ -3,10 +3,11 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { NavLink } from 'react-router-dom';
 import {
-  Activity, CalendarDays, ChevronDown, LayoutDashboard, LogOut, Menu, MessageSquareText, PanelLeftClose,
-  PanelLeftOpen, Search, Users, X,
+  Activity, CalendarDays, ChevronDown, LayoutDashboard, LogOut, Menu, MessageSquareText, Moon, PanelLeftClose,
+  PanelLeftOpen, Search, Sun, Users, X,
 } from 'lucide-react';
 import { Megaphone } from 'lucide-react';
+import { useTheme } from './theme';
 
 type AdminShellProps = {
   title: string;
@@ -30,6 +31,7 @@ const navigation = [
 
 export default function AdminShell({ title, name, email, search, onSearch, onLogout, onLanguageChange, children }: AdminShellProps) {
   const { i18n, t } = useTranslation();
+  const { dark, toggleTheme } = useTheme();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [logoutError, setLogoutError] = useState(false);
@@ -65,9 +67,28 @@ export default function AdminShell({ title, name, email, search, onSearch, onLog
       <div className={`border-t border-white/10 p-4 ${collapsed && !mobile ? 'text-center' : ''}`}>
         {(!collapsed || mobile) && <p className="text-xs text-slate-500">{t('admin.accountManagement')}</p>}
         {(!collapsed || mobile) && <p className="mt-1 text-[11px] text-slate-600">EventKhata · Admin</p>}
+        <button
+          type="button"
+          role="switch"
+          aria-checked={dark}
+          title={collapsed && !mobile ? t(dark ? 'lightMode' : 'nightMode') : undefined}
+          aria-label={t(dark ? 'lightMode' : 'nightMode')}
+          onClick={toggleTheme}
+          className={`mt-3 flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-sm font-medium text-slate-300 transition-colors hover:bg-white/10 hover:text-white ${collapsed && !mobile ? 'justify-center px-0' : ''}`}
+        >
+          {dark ? <Sun size={18} className="shrink-0 text-amber-300" /> : <Moon size={18} className="shrink-0 text-sky-200" />}
+          {(!collapsed || mobile) && (
+            <>
+              <span className="flex-1 text-left">{t(dark ? 'lightMode' : 'nightMode')}</span>
+              <span className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${dark ? 'bg-accent' : 'bg-white/20'}`} aria-hidden="true">
+                <span className={`inline-block size-3.5 rounded-full bg-white shadow transition-transform ${dark ? 'translate-x-[18px]' : 'translate-x-0.5'}`} />
+              </span>
+            </>
+          )}
+        </button>
         <button type="button" title={collapsed && !mobile ? t('logout') : undefined} aria-label={t('logout')}
           onClick={async () => { setLogoutError(false); try { await onLogout(); } catch { setLogoutError(true); } }}
-          className={`mt-3 flex min-h-11 w-full items-center gap-3 rounded-lg border border-white/10 px-3 text-sm font-medium text-slate-300 transition-colors hover:bg-white/10 hover:text-white ${collapsed && !mobile ? 'justify-center px-0' : ''}`}>
+          className={`mt-2 flex min-h-11 w-full items-center gap-3 rounded-lg border border-white/10 px-3 text-sm font-medium text-slate-300 transition-colors hover:bg-white/10 hover:text-white ${collapsed && !mobile ? 'justify-center px-0' : ''}`}>
           <LogOut size={18} />{(!collapsed || mobile) && <span>{t('logout')}</span>}
         </button>
         {logoutError && (!collapsed || mobile) && <p role="alert" className="mt-2 text-xs text-red-400">{t('admin.logoutFailed')}</p>}
