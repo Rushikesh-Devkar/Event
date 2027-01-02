@@ -70,23 +70,7 @@ function AppContent({ user, changeLanguage, onLogout, onAuthDone }: {
           <NavLink to={location.pathname.startsWith('/events/') ? `${location.pathname}?tab=team` : '/my-events?tab=team'} className={() => `flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 ${teamHub || (location.pathname.startsWith('/events/') && activeEventTab === 'team') ? 'bg-accent font-medium text-white shadow-lg' : 'hover:bg-white/10'}`}><span className="flex size-8 items-center justify-center rounded-lg bg-white/10"><Users size={17} /></span>{t('eventUi.membersAndRoles')}</NavLink>
           <NavLink to="/help" className={({ isActive }) => `flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 ${isActive ? 'bg-accent font-medium text-white shadow-lg' : 'hover:bg-white/10'}`}><span className="flex size-8 items-center justify-center rounded-lg bg-white/10"><CircleHelp size={17}/></span>{t('eventUi.help')}</NavLink>
           {user.isAdmin && <NavLink to="/admin" className={({ isActive }) => `flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 ${isActive ? 'bg-accent font-medium text-white shadow-lg' : 'hover:bg-white/10'}`}><span className="flex size-8 items-center justify-center rounded-lg bg-white/10">🛡️</span>Admin</NavLink>}
-          <button
-            type="button"
-            role="switch"
-            aria-checked={dark}
-            aria-label={t(dark ? 'lightMode' : 'nightMode')}
-            onClick={toggleTheme}
-            className="mt-auto mb-2 flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 text-left transition hover:bg-white/10"
-          >
-            <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-white/10">
-              {dark ? <Sun size={17} className="text-amber-300" /> : <Moon size={17} className="text-sky-200" />}
-            </span>
-            <span className="flex-1 text-sm font-medium">{t(dark ? 'lightMode' : 'nightMode')}</span>
-            <span className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors ${dark ? 'bg-accent' : 'bg-white/20'}`} aria-hidden="true">
-              <span className={`inline-block size-4 rounded-full bg-white shadow transition-transform ${dark ? 'translate-x-6' : 'translate-x-1'}`} />
-            </span>
-          </button>
-          <button className="min-h-11 rounded-xl border border-white/20 px-3 py-2" onClick={onLogout}>⎋ {t('logout')}</button>
+          <button className="mt-auto min-h-11 rounded-xl border border-white/20 px-3 py-2" onClick={onLogout}>⎋ {t('logout')}</button>
         </aside>}
         <div className="min-w-0 flex-1">
           {!['/login', '/register'].includes(location.pathname) && <header className="sticky top-0 z-30 flex h-16 flex-nowrap items-center justify-end gap-2 border-b border-slate-200 bg-white px-3 py-2 shadow-sm print:hidden md:h-auto md:flex-wrap md:gap-3 md:px-4 md:py-3">
@@ -96,6 +80,16 @@ function AppContent({ user, changeLanguage, onLogout, onAuthDone }: {
               <a href="#events" className="text-sm font-medium text-slate-700 hover:text-accent">{t('landing.navEvents')}</a>
               <a href="#how-it-works" className="text-sm font-medium text-slate-700 hover:text-accent">{t('landing.navHow')}</a>
             </nav>}
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={t(dark ? 'lightMode' : 'nightMode')}
+              aria-pressed={dark}
+              title={t(dark ? 'lightMode' : 'nightMode')}
+              className="flex size-9 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-slate-50 text-slate-700 transition hover:bg-slate-100 md:size-10"
+            >
+              {dark ? <Sun size={18} className="text-amber-400" /> : <Moon size={18} />}
+            </button>
             <label className="flex shrink-0 items-center"><select aria-label={t('language')} className="!h-9 !min-h-9 !w-[94px] !max-w-[94px] !rounded-full !py-1 !pl-2 !pr-5 text-xs md:!h-auto md:!min-h-[44px] md:!w-auto md:!max-w-none md:!px-3 md:!py-2 md:text-sm" value={i18n.language} onChange={e => changeLanguage(e.target.value)}>
               <option value="mr">मराठी</option><option value="en">English</option><option value="hi">हिन्दी</option></select></label>
             {user ? <span className="flex max-w-10 items-center gap-2 truncate rounded-full bg-slate-100 py-1 pl-1 pr-1 md:max-w-48 md:pr-3"><span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-teal-100 font-bold text-teal-800">{user.name[0]}</span><span className="hidden truncate md:inline">{user.name}</span></span>
@@ -116,39 +110,11 @@ function AppContent({ user, changeLanguage, onLogout, onAuthDone }: {
                 <NavLink to="/my-events" end onClick={() => setMobileNavOpen(false)} className={({ isActive }) => `min-h-11 rounded-lg px-3 py-2 ${isActive ? 'bg-accent font-medium text-white' : 'hover:bg-white/10'}`}>{t('myEvents')}</NavLink>
                 {user.isAdmin && <NavLink to="/admin" onClick={() => setMobileNavOpen(false)} className="min-h-11 rounded-lg px-3 py-2 hover:bg-white/10">Admin</NavLink>}
                 <NavLink to="/help" onClick={() => setMobileNavOpen(false)} className={({ isActive }) => `min-h-11 rounded-lg px-3 py-2 ${isActive ? 'bg-accent font-medium text-white' : 'hover:bg-white/10'}`}>{t('eventUi.help')}</NavLink>
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={dark}
-                  aria-label={t(dark ? 'lightMode' : 'nightMode')}
-                  onClick={toggleTheme}
-                  className="mt-auto mb-2 flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-left hover:bg-white/10"
-                >
-                  {dark ? <Sun size={18} className="text-amber-300" /> : <Moon size={18} className="text-sky-200" />}
-                  <span className="flex-1 text-sm font-medium">{t(dark ? 'lightMode' : 'nightMode')}</span>
-                  <span className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors ${dark ? 'bg-accent' : 'bg-white/20'}`} aria-hidden="true">
-                    <span className={`inline-block size-4 rounded-full bg-white shadow transition-transform ${dark ? 'translate-x-6' : 'translate-x-1'}`} />
-                  </span>
-                </button>
-                <button className="min-h-11 rounded-lg border border-white/20 px-3 py-2 text-left" onClick={() => { setMobileNavOpen(false); void onLogout(); }}>⎋ {t('logout')}</button>
+                <button className="mt-auto min-h-11 rounded-lg border border-white/20 px-3 py-2 text-left" onClick={() => { setMobileNavOpen(false); void onLogout(); }}>⎋ {t('logout')}</button>
               </> : <>
                 <Link to="/#features" onClick={() => setMobileNavOpen(false)} className="min-h-11 rounded-lg px-3 py-2 hover:bg-white/10">{t('landing.navFeatures')}</Link>
                 <Link to="/#events" onClick={() => setMobileNavOpen(false)} className="min-h-11 rounded-lg px-3 py-2 hover:bg-white/10">{t('landing.navEvents')}</Link>
                 <Link to="/#how-it-works" onClick={() => setMobileNavOpen(false)} className="min-h-11 rounded-lg px-3 py-2 hover:bg-white/10">{t('landing.navHow')}</Link>
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={dark}
-                  aria-label={t(dark ? 'lightMode' : 'nightMode')}
-                  onClick={toggleTheme}
-                  className="mt-2 flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-left hover:bg-white/10"
-                >
-                  {dark ? <Sun size={18} className="text-amber-300" /> : <Moon size={18} className="text-sky-200" />}
-                  <span className="flex-1 text-sm font-medium">{t(dark ? 'lightMode' : 'nightMode')}</span>
-                  <span className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors ${dark ? 'bg-accent' : 'bg-white/20'}`} aria-hidden="true">
-                    <span className={`inline-block size-4 rounded-full bg-white shadow transition-transform ${dark ? 'translate-x-6' : 'translate-x-1'}`} />
-                  </span>
-                </button>
                 {user
                   ? <Link to="/overview" onClick={() => setMobileNavOpen(false)} className="mt-3 min-h-11 rounded-lg px-3 py-2 hover:bg-white/10">{t('overview')}</Link>
                   : <>

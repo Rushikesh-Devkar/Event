@@ -67,28 +67,9 @@ export default function AdminShell({ title, name, email, search, onSearch, onLog
       <div className={`border-t border-white/10 p-4 ${collapsed && !mobile ? 'text-center' : ''}`}>
         {(!collapsed || mobile) && <p className="text-xs text-slate-500">{t('admin.accountManagement')}</p>}
         {(!collapsed || mobile) && <p className="mt-1 text-[11px] text-slate-600">EventKhata · Admin</p>}
-        <button
-          type="button"
-          role="switch"
-          aria-checked={dark}
-          title={collapsed && !mobile ? t(dark ? 'lightMode' : 'nightMode') : undefined}
-          aria-label={t(dark ? 'lightMode' : 'nightMode')}
-          onClick={toggleTheme}
-          className={`mt-3 flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-sm font-medium text-slate-300 transition-colors hover:bg-white/10 hover:text-white ${collapsed && !mobile ? 'justify-center px-0' : ''}`}
-        >
-          {dark ? <Sun size={18} className="shrink-0 text-amber-300" /> : <Moon size={18} className="shrink-0 text-sky-200" />}
-          {(!collapsed || mobile) && (
-            <>
-              <span className="flex-1 text-left">{t(dark ? 'lightMode' : 'nightMode')}</span>
-              <span className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${dark ? 'bg-accent' : 'bg-white/20'}`} aria-hidden="true">
-                <span className={`inline-block size-3.5 rounded-full bg-white shadow transition-transform ${dark ? 'translate-x-[18px]' : 'translate-x-0.5'}`} />
-              </span>
-            </>
-          )}
-        </button>
         <button type="button" title={collapsed && !mobile ? t('logout') : undefined} aria-label={t('logout')}
           onClick={async () => { setLogoutError(false); try { await onLogout(); } catch { setLogoutError(true); } }}
-          className={`mt-2 flex min-h-11 w-full items-center gap-3 rounded-lg border border-white/10 px-3 text-sm font-medium text-slate-300 transition-colors hover:bg-white/10 hover:text-white ${collapsed && !mobile ? 'justify-center px-0' : ''}`}>
+          className={`mt-3 flex min-h-11 w-full items-center gap-3 rounded-lg border border-white/10 px-3 text-sm font-medium text-slate-300 transition-colors hover:bg-white/10 hover:text-white ${collapsed && !mobile ? 'justify-center px-0' : ''}`}>
           <LogOut size={18} />{(!collapsed || mobile) && <span>{t('logout')}</span>}
         </button>
         {logoutError && (!collapsed || mobile) && <p role="alert" className="mt-2 text-xs text-red-400">{t('admin.logoutFailed')}</p>}
@@ -113,6 +94,16 @@ export default function AdminShell({ title, name, email, search, onSearch, onLog
             <input aria-label={t('admin.searchPage')} type="search" placeholder={t('admin.searchPage')} value={search} onChange={event => onSearch(event.target.value)}
               className="!h-10 !w-full !rounded-lg !border-slate-200 !bg-slate-50 !py-2 !pl-9 !pr-3 text-sm placeholder:text-slate-400 focus:!border-indigo-400 focus:!bg-white focus:!ring-2 focus:!ring-indigo-100" />
           </label>
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label={t(dark ? 'lightMode' : 'nightMode')}
+            aria-pressed={dark}
+            title={t(dark ? 'lightMode' : 'nightMode')}
+            className="flex size-9 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-slate-50 text-slate-700 transition hover:bg-slate-100"
+          >
+            {dark ? <Sun size={17} className="text-amber-400" /> : <Moon size={17} />}
+          </button>
           <label className="sr-only" htmlFor="admin-language">{t('language')}</label>
           <select id="admin-language" aria-label={t('language')} value={i18n.language}
             onChange={event => void onLanguageChange(event.target.value)}
