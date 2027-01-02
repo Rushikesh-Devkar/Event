@@ -159,7 +159,7 @@ export default function AuthPage({ isRegister, onDone, onLanguageChange }: { isR
       alt={t('auth.illustrationLabel')}
       className={
         compact
-          ? 'h-auto w-full rounded-xl object-cover'
+          ? 'mx-auto h-auto max-h-[108px] w-auto max-w-full rounded-xl object-cover sm:max-h-[140px]'
           : 'mx-auto h-auto w-full max-w-[320px] rounded-2xl object-cover shadow-lg xl:max-w-[360px]'
       }
     />
@@ -193,17 +193,17 @@ export default function AuthPage({ isRegister, onDone, onLanguageChange }: { isR
       <main className="flex min-h-svh flex-col items-stretch justify-start overflow-y-auto bg-[#f3f6f7] px-0 py-0 sm:px-6 sm:py-4 lg:h-svh lg:min-h-0 lg:items-center lg:justify-center lg:px-8 lg:py-4 xl:px-12">
         <div className="relative z-10 w-full lg:max-w-[470px]">
           {/* Mobile dark hero header */}
-          <section className={`relative text-white lg:hidden ${isOtpFlow ? 'pb-20 pt-4' : isRegister ? 'pb-20 pt-4' : 'pb-24 pt-4'}`} style={{ background: 'linear-gradient(135deg,#182428 0%,#152c31 58%,#13393d 100%)' }}>
-            <div className="px-5">
-              <div className="flex h-12 items-center justify-between gap-3">
-                <img src="/eventkhata-logo-light.svg" alt="EventKhata" className="h-9 w-auto max-w-[140px] shrink-0" />
+          <section className={`relative text-white lg:hidden ${isOtpFlow ? 'pb-12 pt-2.5' : isRegister ? 'pb-10 pt-2.5' : 'pb-11 pt-2.5'}`} style={{ background: 'linear-gradient(135deg,#182428 0%,#152c31 58%,#13393d 100%)' }}>
+            <div className="px-4 sm:px-5">
+              <div className="flex h-10 items-center justify-between gap-3">
+                <img src="/eventkhata-logo-light.svg" alt="EventKhata" className="h-8 w-auto max-w-[130px] shrink-0" />
                 {view === 'verified' ? (
-                  <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-500/20 px-3 py-1 text-[11px] font-semibold text-emerald-200">
+                  <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-500/20 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-200">
                     <CheckCircle2 size={13} />
                     {t('auth.otp.verifiedBadge')}
                   </span>
                 ) : (
-                  <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-[11px] font-medium text-slate-100">
+                  <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-2.5 py-0.5 text-[11px] font-medium text-slate-100">
                     <span className="size-1.5 rounded-full bg-haldi" />
                     {t('auth.shortBadge')}
                   </span>
@@ -211,20 +211,20 @@ export default function AuthPage({ isRegister, onDone, onLanguageChange }: { isR
               </div>
 
               {!isOtpFlow && (isRegister ? (
-                <div className="mt-4 flex items-center justify-between gap-3">
+                <div className="mt-2 flex items-center justify-between gap-3">
                   <div className="min-w-0 flex-1">
-                    <h1 className="text-lg font-bold leading-snug">{t('auth.leftHeading')}</h1>
-                    <p className="mt-1.5 text-xs leading-5 text-slate-300">{t('eventsHelp')}</p>
+                    <h1 className="text-[15px] font-bold leading-snug sm:text-lg">{t('auth.leftHeading')}</h1>
+                    <p className="mt-0.5 text-[11px] leading-4 text-slate-300 sm:text-xs">{t('eventsHelp')}</p>
                   </div>
-                  <div className="w-24 shrink-0 overflow-hidden rounded-xl border border-white/10">
-                    {illustration(true)}
+                  <div className="w-[76px] shrink-0 overflow-hidden rounded-xl border border-white/10 sm:w-24">
+                    <img src="/auth-illustration.png" alt={t('auth.illustrationLabel')} className="h-auto w-full object-cover" />
                   </div>
                 </div>
               ) : (
                 <>
-                  <h1 className="mt-4 text-lg font-bold leading-snug">{t('auth.leftHeading')}</h1>
-                  <p className="mt-1.5 text-xs leading-5 text-slate-300">{t('auth.leftText')}</p>
-                  <div className="mt-3 overflow-hidden rounded-2xl border border-white/10">
+                  <h1 className="mt-2 text-[15px] font-bold leading-snug sm:text-lg">{t('auth.leftHeading')}</h1>
+                  <p className="mt-0.5 line-clamp-2 text-[11px] leading-4 text-slate-300 sm:text-xs">{t('auth.leftText')}</p>
+                  <div className="mt-2 flex justify-center">
                     {illustration(true)}
                   </div>
                 </>
@@ -233,7 +233,7 @@ export default function AuthPage({ isRegister, onDone, onLanguageChange }: { isR
           </section>
 
           {/* Main white auth card */}
-          <section className="auth-form-card relative mx-4 -mt-14 min-h-0 rounded-[24px] border border-slate-200/80 bg-white px-0 pb-5 pt-1 shadow-[0_14px_40px_rgba(15,23,42,0.12)] sm:mx-auto sm:max-w-[470px] lg:mx-0 lg:mt-0 lg:rounded-2xl lg:pb-2">
+          <section className="auth-form-card relative mx-3 -mt-8 min-h-0 rounded-[22px] border border-slate-200/80 bg-white px-0 pb-2 pt-0.5 shadow-[0_14px_40px_rgba(15,23,42,0.12)] sm:mx-auto sm:max-w-[470px] sm:pb-4 lg:mx-0 lg:mt-0 lg:rounded-2xl lg:pb-2">
             <header className="hidden h-12 items-center gap-3 border-b border-slate-200 px-4 sm:h-14 sm:px-6 lg:flex">
               <img src="/eventkhata-icon.svg" alt="" className="size-9 rounded-lg" />
               <span className="text-lg font-bold text-ink">EventKhata</span>
@@ -325,17 +325,17 @@ export default function AuthPage({ isRegister, onDone, onLanguageChange }: { isR
                 }}
               />
             ) : (
-            <form noValidate onSubmit={submit} className="px-5 py-5 sm:px-7 sm:py-5 lg:px-8 lg:py-4">
-              <div className="mb-4 flex items-start justify-between gap-3">
+            <form noValidate onSubmit={submit} className="px-4 py-3 sm:px-7 sm:py-5 lg:px-8 lg:py-4">
+              <div className="mb-2.5 flex items-start justify-between gap-2 sm:mb-4 sm:gap-3">
                 <div className="min-w-0">
-                  <h2 className="text-xl font-bold text-slate-900 sm:text-2xl">{t(isRegister ? 'auth.signupTitle' : 'auth.loginTitle')}</h2>
-                  <p className="mt-1 text-xs leading-5 text-slate-500 sm:text-sm">{t(isRegister ? 'auth.signupSubtitle' : 'auth.loginSubtitle')}</p>
+                  <h2 className="text-lg font-bold leading-tight text-slate-900 sm:text-2xl">{t(isRegister ? 'auth.signupTitle' : 'auth.loginTitle')}</h2>
+                  <p className="mt-0.5 text-[11px] leading-4 text-slate-500 sm:mt-1 sm:text-sm sm:leading-5">{t(isRegister ? 'auth.signupSubtitle' : 'auth.loginSubtitle')}</p>
                 </div>
                 <select
                   aria-label={t('language')}
                   value={i18n.language}
                   onChange={e => void onLanguageChange(e.target.value)}
-                  className="!h-9 !min-h-9 !w-auto shrink-0 !rounded-lg !border-slate-200 !bg-slate-50 !px-2.5 !py-1 text-xs font-medium text-slate-700"
+                  className="!h-8 !min-h-8 !w-auto shrink-0 !rounded-lg !border-slate-200 !bg-slate-50 !px-2 !py-0.5 text-xs font-medium text-slate-700 sm:!h-9 sm:!min-h-9 sm:!px-2.5 sm:!py-1"
                 >
                   <option value="mr">मराठी</option>
                   <option value="hi">हिन्दी</option>
@@ -344,71 +344,71 @@ export default function AuthPage({ isRegister, onDone, onLanguageChange }: { isR
               </div>
 
               {isRegister && (
-                <label className="mb-3 block text-xs font-semibold text-slate-700 sm:text-sm">
+                <label className="mb-2 block text-xs font-semibold text-slate-700 sm:mb-3 sm:text-sm">
                   {t('auth.fullName')}
-                  <span className="mt-1.5 flex items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50/70 px-3 transition focus-within:border-accent focus-within:bg-white focus-within:ring-2 focus-within:ring-teal-100">
-                    <UserRound size={17} className="shrink-0 text-slate-400" />
-                    <input name="name" type="text" autoComplete="name" defaultValue={pendingSignup?.name ?? ''} className="!border-0 !bg-transparent !px-0 !py-2.5 text-sm focus:outline-none" />
+                  <span className="mt-1 flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/70 px-3 transition focus-within:border-accent focus-within:bg-white focus-within:ring-2 focus-within:ring-teal-100 sm:mt-1.5 sm:gap-2.5">
+                    <UserRound size={16} className="shrink-0 text-slate-400" />
+                    <input name="name" type="text" autoComplete="name" defaultValue={pendingSignup?.name ?? ''} className="!min-h-10 !border-0 !bg-transparent !px-0 !py-1.5 text-sm focus:outline-none sm:!py-2.5" />
                   </span>
                 </label>
               )}
 
-              <label className="mb-3 block text-xs font-semibold text-slate-700 sm:text-sm">
+              <label className="mb-2 block text-xs font-semibold text-slate-700 sm:mb-3 sm:text-sm">
                 {t('auth.emailLabel')}
-                <span className="mt-1.5 flex items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50/70 px-3 transition focus-within:border-accent focus-within:bg-white focus-within:ring-2 focus-within:ring-teal-100">
-                  <Mail size={17} className="shrink-0 text-slate-400" />
+                <span className="mt-1 flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/70 px-3 transition focus-within:border-accent focus-within:bg-white focus-within:ring-2 focus-within:ring-teal-100 sm:mt-1.5 sm:gap-2.5">
+                  <Mail size={16} className="shrink-0 text-slate-400" />
                   <input
                     name="email"
                     type="email"
                     autoComplete="email"
                     defaultValue={isRegister ? (pendingSignup?.email ?? '') : loginEmail}
                     onChange={e => { if (!isRegister) setLoginEmail(e.target.value); }}
-                    className="!border-0 !bg-transparent !px-0 !py-2.5 text-sm focus:outline-none"
+                    className="!min-h-10 !border-0 !bg-transparent !px-0 !py-1.5 text-sm focus:outline-none sm:!py-2.5"
                   />
                 </span>
                 {isRegister && (
-                  <span className="mt-1 block text-[11px] font-normal text-slate-500">{t('auth.emailOtpNote')}</span>
+                  <span className="mt-0.5 block text-[10px] font-normal leading-3 text-slate-500 sm:mt-1 sm:text-[11px]">{t('auth.emailOtpNote')}</span>
                 )}
               </label>
 
-              <label className="mb-3 block text-xs font-semibold text-slate-700 sm:text-sm">
+              <label className="mb-2 block text-xs font-semibold text-slate-700 sm:mb-3 sm:text-sm">
                 {t('password')}
-                <span className="mt-1.5 flex items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50/70 px-3 transition focus-within:border-accent focus-within:bg-white focus-within:ring-2 focus-within:ring-teal-100">
-                  <LockKeyhole size={17} className="shrink-0 text-slate-400" />
+                <span className="mt-1 flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/70 px-3 transition focus-within:border-accent focus-within:bg-white focus-within:ring-2 focus-within:ring-teal-100 sm:mt-1.5 sm:gap-2.5">
+                  <LockKeyhole size={16} className="shrink-0 text-slate-400" />
                   <input
                     name="password"
                     type={show ? 'text' : 'password'}
                     placeholder={isRegister ? t('auth.passwordPlaceholder') : undefined}
                     autoComplete={isRegister ? 'new-password' : 'current-password'}
-                    className="!border-0 !bg-transparent !px-0 !py-2.5 text-sm focus:outline-none"
+                    className="!min-h-10 !border-0 !bg-transparent !px-0 !py-1.5 text-sm focus:outline-none sm:!py-2.5"
                   />
-                  <button type="button" aria-pressed={show} aria-label={t(show ? 'auth.hidePassword' : 'auth.showPassword')} onClick={() => setShow(!show)} className="shrink-0 p-1 text-slate-400 hover:text-slate-600">
-                    {show ? <EyeOff size={18} /> : <Eye size={18} />}
+                  <button type="button" aria-pressed={show} aria-label={t(show ? 'auth.hidePassword' : 'auth.showPassword')} onClick={() => setShow(!show)} className="!min-h-0 shrink-0 p-1 text-slate-400 hover:text-slate-600">
+                    {show ? <EyeOff size={17} /> : <Eye size={17} />}
                   </button>
                 </span>
               </label>
 
               {isRegister && (
-                <label className="mb-3 block text-xs font-semibold text-slate-700 sm:text-sm">
+                <label className="mb-2 block text-xs font-semibold text-slate-700 sm:mb-3 sm:text-sm">
                   {t('auth.confirmPasswordLabel')}
-                  <span className="mt-1.5 flex items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50/70 px-3 transition focus-within:border-accent focus-within:bg-white focus-within:ring-2 focus-within:ring-teal-100">
-                    <ShieldCheck size={17} className="shrink-0 text-slate-400" />
+                  <span className="mt-1 flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/70 px-3 transition focus-within:border-accent focus-within:bg-white focus-within:ring-2 focus-within:ring-teal-100 sm:mt-1.5 sm:gap-2.5">
+                    <ShieldCheck size={16} className="shrink-0 text-slate-400" />
                     <input
                       name="confirmPassword"
                       type={showConfirm ? 'text' : 'password'}
                       placeholder={t('auth.confirmPasswordPlaceholder')}
                       autoComplete="new-password"
-                      className="!border-0 !bg-transparent !px-0 !py-2.5 text-sm focus:outline-none"
+                      className="!min-h-10 !border-0 !bg-transparent !px-0 !py-1.5 text-sm focus:outline-none sm:!py-2.5"
                     />
-                    <button type="button" aria-pressed={showConfirm} aria-label={t(showConfirm ? 'auth.hidePassword' : 'auth.showPassword')} onClick={() => setShowConfirm(!showConfirm)} className="shrink-0 p-1 text-slate-400 hover:text-slate-600">
-                      {showConfirm ? <EyeOff size={18} /> : <Eye size={18} />}
+                    <button type="button" aria-pressed={showConfirm} aria-label={t(showConfirm ? 'auth.hidePassword' : 'auth.showPassword')} onClick={() => setShowConfirm(!showConfirm)} className="!min-h-0 shrink-0 p-1 text-slate-400 hover:text-slate-600">
+                      {showConfirm ? <EyeOff size={17} /> : <Eye size={17} />}
                     </button>
                   </span>
                 </label>
               )}
 
               {isRegister ? (
-                <label className="mb-4 flex min-h-10 cursor-pointer items-center gap-2.5 text-xs font-medium text-slate-700 sm:text-sm">
+                <label className="mb-2.5 flex min-h-8 cursor-pointer items-center gap-2 text-xs font-medium text-slate-700 sm:mb-4 sm:min-h-10 sm:gap-2.5 sm:text-sm">
                   <input type="checkbox" checked={acceptTerms} onChange={e => setAcceptTerms(e.target.checked)} className="!size-4 !min-h-0 shrink-0 !rounded !p-0 accent-accent" />
                   <span>
                     {t('auth.acceptTermsPrefix')}{' '}
@@ -417,7 +417,7 @@ export default function AuthPage({ isRegister, onDone, onLanguageChange }: { isR
                   </span>
                 </label>
               ) : (
-                <div className="mb-4 flex items-center justify-between gap-2 text-xs sm:text-sm">
+                <div className="mb-2.5 flex items-center justify-between gap-2 text-xs sm:mb-4 sm:text-sm">
                   <label className="flex cursor-pointer items-center gap-2 font-medium text-slate-700">
                     <input type="checkbox" checked={remember} onChange={e => setRemember(e.target.checked)} className="!size-4 !min-h-0 shrink-0 !rounded !p-0 accent-accent" />
                     <span>{t('auth.remember')}</span>
@@ -430,24 +430,24 @@ export default function AuthPage({ isRegister, onDone, onLanguageChange }: { isR
                       setResetEmail(loginEmail.trim());
                       setView('forgot-request');
                     }}
-                    className="!min-h-0 py-1 font-semibold text-accent hover:underline"
+                    className="!min-h-0 py-0.5 font-semibold text-accent hover:underline"
                   >
                     {t('auth.forgotPassword')}
                   </button>
                 </div>
               )}
 
-              {error && <p role="alert" className="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700 sm:text-sm">{t(`errors.${error}`, t('errors.UNKNOWN'))}</p>}
-              {info && <p role="status" className="mb-3 rounded-lg border border-teal-200 bg-teal-50 px-3 py-2 text-xs font-medium text-teal-800">{info}</p>}
+              {error && <p role="alert" className="mb-2 rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-medium text-red-700 sm:mb-3 sm:py-2 sm:text-sm">{t(`errors.${error}`, t('errors.UNKNOWN'))}</p>}
+              {info && <p role="status" className="mb-2 rounded-lg border border-teal-200 bg-teal-50 px-3 py-1.5 text-xs font-medium text-teal-800 sm:mb-3 sm:py-2">{info}</p>}
 
-              <button type="submit" className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-accent text-sm font-bold text-white shadow-sm transition hover:bg-teal-700 disabled:opacity-60" disabled={busy}>
+              <button type="submit" className="flex h-10 !min-h-10 w-full items-center justify-center gap-2 rounded-xl bg-accent text-sm font-bold text-white shadow-sm transition hover:bg-teal-700 disabled:opacity-60 sm:h-11" disabled={busy}>
                 <span>{t(isRegister ? 'auth.createAndSendOtp' : 'auth.loginButton')}</span>
                 <ArrowRight size={17} />
               </button>
 
-              <div className="auth-divider my-3.5 flex items-center gap-3">
+              <div className="auth-divider my-2 flex items-center gap-3 sm:my-3.5">
                 <span className="h-px flex-1 bg-slate-200" />
-                <span className="text-xs text-slate-400">{t('auth.or')}</span>
+                <span className="text-[11px] text-slate-400 sm:text-xs">{t('auth.or')}</span>
                 <span className="h-px flex-1 bg-slate-200" />
               </div>
 
@@ -455,14 +455,14 @@ export default function AuthPage({ isRegister, onDone, onLanguageChange }: { isR
                 <button
                   type="button"
                   onClick={startLoginOtp}
-                  className="mb-3 flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-accent/60 bg-teal-50/70 text-sm font-bold text-accent transition hover:bg-teal-50"
+                  className="mb-2 flex h-10 !min-h-10 w-full items-center justify-center gap-2 rounded-xl border border-accent/60 bg-teal-50/70 text-sm font-bold text-accent transition hover:bg-teal-50 sm:mb-3 sm:h-11"
                 >
                   <ShieldCheck size={17} />
                   <span>{t('auth.loginWithOtp')}</span>
                 </button>
               )}
 
-              <p className="auth-bottom border-t border-slate-100 pt-3 text-center text-xs text-slate-500 sm:text-sm">
+              <p className="auth-bottom border-t border-slate-100 pt-2 text-center text-xs text-slate-500 sm:pt-3 sm:text-sm">
                 {t(isRegister ? 'auth.hasAccount' : 'auth.newHere')}{' '}
                 <Link to={isRegister ? '/login' : '/register'} onClick={() => { setError(''); setInfo(''); }} className="font-bold text-accent hover:underline">
                   {t(isRegister ? 'auth.loginLink' : 'auth.createLink')}
@@ -473,9 +473,9 @@ export default function AuthPage({ isRegister, onDone, onLanguageChange }: { isR
           </section>
 
           <p className="auth-footer mt-4 hidden text-center text-xs text-slate-500 lg:block">{t('auth.footer')}</p>
-          <footer className="mt-6 pb-8 text-center text-slate-500 lg:hidden">
-            <p className="text-xs font-medium text-slate-700">{t('auth.footer')}</p>
-            <div className="mt-2 flex justify-center gap-3 text-xs">
+          <footer className="mt-2.5 pb-3 text-center text-slate-500 sm:mt-4 sm:pb-6 lg:hidden">
+            <p className="text-[11px] font-medium text-slate-700 sm:text-xs">{t('auth.footer')}</p>
+            <div className="mt-1 flex justify-center gap-2.5 text-[11px] sm:mt-2 sm:gap-3 sm:text-xs">
               <span>{t('auth.privacy')}</span>
               <span aria-hidden="true">·</span>
               <span>{t('auth.termsShort')}</span>
