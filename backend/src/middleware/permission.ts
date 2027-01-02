@@ -5,7 +5,7 @@ import { AppError } from '../utils/http';
 
 const view = ['event:view'];
 const finance = [...view, 'finance:view', 'income:add', 'expense:add', 'receipt:generate', 'report:view'];
-export const MEMBER_PERMISSIONS = ['event:view', 'finance:view', 'income:add', 'expense:add', 'receipt:generate', 'report:view', 'expense:approve', 'event:edit', 'event:close'] as const;
+export const MEMBER_PERMISSIONS = ['event:view', 'finance:view', 'income:add', 'expense:add', 'receipt:generate', 'report:view', 'expense:approve', 'event:edit', 'event:close', 'member:invite'] as const;
 const positionsOf = (positions?: string[] | string | null) => Array.isArray(positions) ? positions : positions ? [positions] : [];
 export const isEventManager = (role?: Role, positions?: string[] | string | null) => role === 'owner' || role === 'admin' || positionsOf(positions).some(position => position === 'admin' || position === 'president');
 export const isEventAdmin = (role?: Role, positions?: string[] | string | null) => role === 'owner' || role === 'admin' || positionsOf(positions).includes('admin');
