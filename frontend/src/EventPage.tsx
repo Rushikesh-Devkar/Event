@@ -3,14 +3,25 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { api } from './api';
 import EventWorkspace from './EventWorkspace';
-import { useMoney } from './Money';
-type Entry = { _id: string; kind: 'income' | 'expense'; party: string; phone?: string; category?: string; address?: string; description?: string; referenceNo?: string; entryDate?: string; amount: number; payments: { amount: number; mode: string; date: string }[]; receiptNo?: number; receiptImageDataUrl?: string; purchaseImageDataUrl?: string; cancelReason?: string; canEdit?: boolean };
-const paidOf = (e: Entry) => e.payments.reduce((n, p) => n + p.amount, 0);
+import { Entry, paidOf, useMoney } from './Money';
 const paise = (v: string) => /^\d{1,10}(\.\d{1,2})?$/.test(v || '0') ? Math.round(Number(v || 0) * 100) : NaN;
+const DELETED_META_PREFIX = 'eventkhata:deleted-meta:';
+
+function saveDeletedMeta(eventId: string | undefined, entryId: string, deletedBy: string) {
+  if (!eventId) return;
+  try {
+    localStorage.setItem(
+      `${DELETED_META_PREFIX}${eventId}:${entryId}`,
+      JSON.stringify({ deletedAt: new Date().toISOString(), deletedBy })
+    );
+  } catch {
+    /* storage blocked */
+  }
+}
 const MODES = ['cash', 'upi', 'bank', 'cheque'];
 const ROLES = ['admin', 'treasurer', 'accountant', 'collector', 'organiser', 'volunteer', 'viewer'];
 
-export default function EventPage() {
+export default function EventPage({ currentUserName = '' }: { currentUserName?: string } = {}) {
   const { id } = useParams();
   const navigate = useNavigate();
   const base = `/events/${id}`;
@@ -129,7 +140,10 @@ export default function EventPage() {
     }
   }
   async function deleteEntry(entry: Entry, reason: string) {
-    await run(() => api(`${base}/entries/${entry._id}`, 'DELETE', { reason }));
+    await run(async () => {
+      await api(`${base}/entries/${entry._id}`, 'DELETE', { reason });
+      saveDeletedMeta(id, entry._id, currentUserName);
+    });
   }
   function pay(entry: Entry, e: FormEvent<HTMLFormElement>) {
     const f = values(e), amount = paise(f.amount);
@@ -184,5 +198,5 @@ export default function EventPage() {
       </div>
     </div>
   );
-  return <EventWorkspace id={id} event={event} events={eventsList} onSelectEvent={nextId => navigate(`/events/${nextId}?tab=ledger`)} enhanced={event.category !== 'birthday'} entries={data.entries} summary={data.summary} members={members} role={role} tab={tab} onTab={setTab} error={error} busy={busy} onExport={exportCsv} onAdd={addEntry} onUpdateEntry={updateEntry} onDeleteEntry={deleteEntry} onPay={pay} onCancel={(entry) => { const reason = prompt(t('reason')); if (reason && reason.trim().length >= 3) run(() => api(`${base}/entries/${entry._id}/cancel`, 'POST', { reason: reason.trim() })); }} onInvite={inviteMember} onUpdateMember={updateMember} onRemoveMember={removeMember} onReceipt={setReceipt} onClose={() => confirm(t('closeAsk')) && run(() => api(`${base}/close`, 'POST'))} />;
+  return <EventWorkspace id={id} event={event} events={eventsList} onSelectEvent={nextId => navigate(`/events/${nextId}?tab=ledger`)} enhanced={event.category !== 'birthday'} entries={data.entries} summary={data.summary} members={members} role={role} tab={tab} onTab={setTab} error={error} busy={busy} onExport={exportCsv} onAdd={addEntry} onUpdateEntry={updateEntry} onDeleteEntry={deleteEntry} onPay={pay} onCancel={(entry) => { const reason = prompt(t('reason')); if (reason && reason.trim().length >= 3) run(async () => { await api(`${base}/entries/${entry._id}/cancel`, 'POST', { reason: reason.trim() }); saveDeletedMeta(id, entry._id, currentUserName); }); }} onInvite={inviteMember} onUpdateMember={updateMember} onRemoveMember={removeMember} onReceipt={setReceipt} onClose={() => confirm(t('closeAsk')) && run(() => api(`${base}/close`, 'POST'))} />;
 }

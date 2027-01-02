@@ -26,6 +26,17 @@ const permissionChoices = ['finance:view', 'income:add', 'expense:add', 'expense
 const defaultPermissions: Record<string, string[]> = { admin: [...permissionChoices], treasurer: ['finance:view', 'income:add', 'expense:add', 'expense:approve', 'receipt:generate', 'report:view'], accountant: ['finance:view', 'income:add', 'expense:add', 'receipt:generate', 'report:view'], collector: ['income:add', 'receipt:generate'], organiser: ['finance:view'], volunteer: [], viewer: [] };
 const roleForPositions = (positions: string[]) => positions.some(position => position === 'admin' || position === 'president') ? 'admin' : positions.includes('treasurer') ? 'treasurer' : 'viewer';
 const firstLetters = (name: string) => name.split(/\s+/).map(x => x[0]).slice(0, 2).join('');
+type RecordFilter = 'all' | 'pending' | 'completed' | 'deleted';
+
+function readDeletedMeta(eventId: string | undefined, entryId: string): { deletedAt?: string; deletedBy?: string } {
+  if (!eventId) return {};
+  try {
+    const raw = localStorage.getItem(`eventkhata:deleted-meta:${eventId}:${entryId}`);
+    return raw ? JSON.parse(raw) : {};
+  } catch {
+    return {};
+  }
+}
 
 export default function EventWorkspace({ id, event, events = [], onSelectEvent, enhanced, entries, summary, members, role, tab, onTab, error, busy, onExport, onAdd, onPay, onCancel, onUpdateEntry, onDeleteEntry, onInvite, onUpdateMember, onRemoveMember, onReceipt, onClose }: Props) {
   const { t, i18n } = useTranslation();
@@ -54,12 +65,20 @@ export default function EventWorkspace({ id, event, events = [], onSelectEvent, 
   const [editingEntry, setEditingEntry] = useState<Entry>();
   const [receiptDesignerOpen, setReceiptDesignerOpen] = useState(false);
   const [query, setQuery] = useState('');
+  const [recordFilter, setRecordFilter] = useState<RecordFilter>('all');
   const [payEntry, setPayEntry] = useState<Entry>();
   const [vendorEntry, setVendorEntry] = useState<Entry>();
   const canAdd = (kind: string) => hasPermission(`${kind}:add`);
   const number = (n: number) => new Intl.NumberFormat(`${i18n.language}-IN`).format(n);
   const receiptNumber = (n: number) => number(n).padStart(4, number(0));
   const date = (d?: string) => d ? new Intl.DateTimeFormat(`${i18n.language}-IN`, { day: '2-digit', month: 'short', year: 'numeric' }).format(new Date(d)) : '—';
+  const dateTime = (d?: string) => d ? new Intl.DateTimeFormat(`${i18n.language}-IN`, { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date(d)) : '—';
+  const deletedByLabel = (entry: Entry) => {
+    if (typeof entry.cancelledBy === 'string' && entry.cancelledBy.trim()) return entry.cancelledBy;
+    if (entry.cancelledBy && typeof entry.cancelledBy === 'object') return entry.cancelledBy.name || entry.cancelledBy.email || '—';
+    return readDeletedMeta(id, entry._id).deletedBy || '—';
+  };
+  const deletedAtLabel = (entry: Entry) => dateTime(entry.cancelledAt || readDeletedMeta(id, entry._id).deletedAt || entry.updatedAt);
   const paid = (kind: Entry['kind'], mode: string) => entries.filter(e => e.kind === kind && !e.cancelReason).flatMap(e => e.payments).filter(p => p.mode === mode).reduce((n, p) => n + p.amount, 0);
   const count = (kind: Entry['kind'], mode: string) => entries.filter(e => e.kind === kind && !e.cancelReason).flatMap(e => e.payments).filter(p => p.mode === mode).length;
   const detailRows = useMemo(() => detail ? entries.filter(e => e.kind === detail && !e.cancelReason).flatMap(e => e.payments.map((payment, index) => ({ entry: e, payment, index }))).filter(x => x.payment.mode === detailMode) : [], [detail, detailMode, entries]);
@@ -105,20 +124,92 @@ export default function EventWorkspace({ id, event, events = [], onSelectEvent, 
     ...(expenseDocuments.purchaseImageDataUrl ? [{ label: t('eventUi.purchasePhoto'), src: expenseDocuments.purchaseImageDataUrl }] : []),
   ] : [];
   const activeExpenseImage = expenseImages[expenseImageIndex];
-  const records = entries.filter(e => e.kind === (tab === 'income' ? 'income' : 'expense') && `${e.party} ${e.category ?? ''} ${e.receiptNo ?? ''}`.toLowerCase().includes(query.toLowerCase()));
+  const kindEntries = entries.filter(e => e.kind === (tab === 'income' ? 'income' : 'expense'));
+  const filterCounts: Record<RecordFilter, number> = {
+    all: kindEntries.filter(e => !e.cancelReason).length,
+    pending: kindEntries.filter(e => !e.cancelReason && e.amount > paidOf(e)).length,
+    completed: kindEntries.filter(e => !e.cancelReason && e.amount <= paidOf(e)).length,
+    deleted: kindEntries.filter(e => Boolean(e.cancelReason)).length,
+  };
+  const records = kindEntries.filter(e => {
+    const isDeleted = Boolean(e.cancelReason);
+    if (recordFilter === 'deleted' ? !isDeleted : isDeleted) return false;
+    if (recordFilter === 'pending' && e.amount <= paidOf(e)) return false;
+    if (recordFilter === 'completed' && e.amount > paidOf(e)) return false;
+    return `${e.party} ${e.category ?? ''} ${e.receiptNo ?? ''} ${e.cancelReason ?? ''}`.toLowerCase().includes(query.toLowerCase());
+  });
+  const handleDeleteClick = async (e: Entry) => {
+    if (e.canEdit) {
+      if (!window.confirm(t('eventUi.deleteEntryConfirm'))) return;
+      const reason = window.prompt(t('eventUi.deleteEntryReason'), t('eventUi.entryRemoved'));
+      if (reason && reason.trim().length >= 3) await onDeleteEntry(e, reason.trim());
+    } else {
+      onCancel(e);
+    }
+  };
   return <div className="event-workspace">
-    {tab !== 'ledger' && <section className="event-heading-card"><div className="event-heading-main"><Link to="/my-events" className="event-back" aria-label={t('back')}><ArrowLeft size={20}/></Link><span className="event-emblem"><CalendarDays size={30}/></span><div className="event-heading-copy"><div><span className="event-org">{event.venue || event.name}</span><span className="event-live">{t(`status.${event.status}`)}</span></div><h1>{event.name}</h1><p>{event.startDate && date(event.startDate)}{event.endDate && ` – ${date(event.endDate)}`}{event.startDate && ' • '}{event.scope === 'personal' ? t('personal') : t('community')}{event.target ? ` • ${t('target')}: ${money(event.target)}` : ''}{event.scope !== 'personal' && ` • ${t('eventUi.memberCount', { count: number(event.memberCount ?? members.length + 1) })}`}</p></div><button className="event-receipt-designer" onClick={() => enhanced ? setReceiptDesignerOpen(true) : window.print()}><Wrench size={17}/>{t('eventUi.receiptDesigner')}</button></div><nav className="event-tabs" aria-label={t('eventUi.eventRecords')}>{tabs.map(x => <button key={x} className={tab === x ? 'active' : ''} aria-current={tab === x ? 'page' : undefined} onClick={() => { setFormOpen(false); setQuery(''); onTab(x); }}>{tabLabel(x)}</button>)}</nav></section>}
+    {tab !== 'ledger' && <section className="event-heading-card"><div className="event-heading-main"><Link to="/my-events" className="event-back" aria-label={t('back')}><ArrowLeft size={20}/></Link><span className="event-emblem"><CalendarDays size={30}/></span><div className="event-heading-copy"><div><span className="event-org">{event.venue || event.name}</span><span className="event-live">{t(`status.${event.status}`)}</span></div><h1>{event.name}</h1><p>{event.startDate && date(event.startDate)}{event.endDate && ` – ${date(event.endDate)}`}{event.startDate && ' • '}{event.scope === 'personal' ? t('personal') : t('community')}{event.target ? ` • ${t('target')}: ${money(event.target)}` : ''}{event.scope !== 'personal' && ` • ${t('eventUi.memberCount', { count: number(event.memberCount ?? members.length + 1) })}`}</p></div><button className="event-receipt-designer" onClick={() => enhanced ? setReceiptDesignerOpen(true) : window.print()}><Wrench size={17}/>{t('eventUi.receiptDesigner')}</button></div><nav className="event-tabs" aria-label={t('eventUi.eventRecords')}>{tabs.map(x => <button key={x} className={tab === x ? 'active' : ''} aria-current={tab === x ? 'page' : undefined} onClick={() => { setFormOpen(false); setQuery(''); setRecordFilter('all'); onTab(x); }}>{tabLabel(x)}</button>)}</nav></section>}
     {error && <p role="alert" className="event-error">{t(`errors.${error}`, t('errors.UNKNOWN'))}</p>}
     {tab === 'overview' && <>
       {summary && <><div className="event-summary-grid">{enhanced&&card(t('eventUi.totalIncludingPending'),totalIncludingPending,'teal',<Wallet size={19}/>)}{card(t('eventUi.totalIncome'),summary.income,'orange',<Wallet size={19}/>)}{card(t('eventUi.incomeEntries'),entries.filter(e=>e.kind==='income'&&!e.cancelReason).length,'gold',<ReceiptText size={19}/>, 'number')}{card(`${t('receivable')} • ${number(entries.filter(e=>e.kind==='income'&&!e.cancelReason&&e.amount>paidOf(e)).length)}`,summary.receivable,'amber',<Bell size={19}/>)}{card(t('eventUi.totalExpenses'),summary.expense,'red',<Wallet size={19}/>)}{card(t('eventUi.remainingBalance'),summary.balance,'green',<Scale size={19}/>)}</div><div className="event-method-grid">{methodCard('income','upi')}{methodCard('income','cash')}{methodCard('expense','upi')}{methodCard('expense','cash')}</div></>}
       <Overview entries={entries} summary={summary ?? { income: 0, expense: 0, balance: 0, receivable: 0, payable: 0, opening: 0 }} target={event.target}/><div className="event-toolbar">{hasPermission('report:view')&&<button className="event-secondary" onClick={onExport}><Download size={17}/>{t('export')}</button>}{hasPermission('event:close')&&!closed&&<button className="event-danger" onClick={onClose}>{t('close')}</button>}</div>
     </>}
     {(tab === 'income' || tab === 'expense') && <>
-      <div className="event-toolbar"><button className="event-secondary"><Filter size={17}/>{t('eventUi.filter')}</button><div>{enhanced&&tab==='income'&&<button className="event-secondary" onClick={()=>onTab('overview')}><ArrowUpRight size={17}/>{t('eventUi.openOverview')}</button>}{hasPermission('report:view')&&<button className="event-secondary" onClick={onExport}><Download size={17}/>{t('eventUi.downloadReport')}</button>}{!closed&&canAdd(tab)&&<button className="event-primary" onClick={()=>{setEditingEntry(undefined);if(enhanced||tab==='expense')setEntryDialog(tab);else setFormOpen(v=>!v);}}><Plus size={18}/>{t('eventUi.addEntry', { kind: tabLabel(tab) })}</button>}</div></div>
-      {summary && <><div className="event-summary-grid">{enhanced&&card(t('eventUi.totalIncludingPending'),totalIncludingPending,'teal',<Wallet size={19}/>)}{card(t('eventUi.totalIncome'),summary.income,'orange',<Wallet size={19}/>)}{card(t(tab==='income'?'eventUi.incomeByMethod':'eventUi.expenseByMethod'),tab==='income'?summary.income:summary.expense,tab==='income'?'teal':'red',<QrCode size={19}/>)}{card(`${t('receivable')} • ${number(entries.filter(e=>e.kind==='income'&&e.amount>paidOf(e)).length)}`,summary.receivable,'amber',<Bell size={19}/>)}{card(t('eventUi.totalExpenses'),summary.expense,'red',<Wallet size={19}/>)}{card(t('eventUi.remainingBalance'),summary.balance,'green',<Scale size={19}/>)}</div><div className="event-method-grid">{methodCard(tab,'upi')}{methodCard(tab,'cash')}</div></>}
+      <div className="event-toolbar justify-end"><div className="ml-auto flex gap-2">{enhanced&&tab==='income'&&<button className="event-secondary" onClick={()=>onTab('overview')}><ArrowUpRight size={17}/>{t('eventUi.openOverview')}</button>}{hasPermission('report:view')&&<button className="event-secondary" onClick={onExport}><Download size={17}/>{t('eventUi.downloadReport')}</button>}{!closed&&canAdd(tab)&&<button className="event-primary" onClick={()=>{setEditingEntry(undefined);if(enhanced||tab==='expense')setEntryDialog(tab);else setFormOpen(v=>!v);}}><Plus size={18}/>{t('eventUi.addEntry', { kind: tabLabel(tab) })}</button>}</div></div>
+      {summary && <><div className="event-summary-grid">{enhanced&&card(t('eventUi.totalIncludingPending'),totalIncludingPending,'teal',<Wallet size={19}/>)}{card(t('eventUi.totalIncome'),summary.income,'orange',<Wallet size={19}/>)}{card(t(tab==='income'?'eventUi.incomeByMethod':'eventUi.expenseByMethod'),tab==='income'?summary.income:summary.expense,tab==='income'?'teal':'red',<QrCode size={19}/>)}{card(`${t('receivable')} • ${number(entries.filter(e=>e.kind==='income'&&!e.cancelReason&&e.amount>paidOf(e)).length)}`,summary.receivable,'amber',<Bell size={19}/>)}{card(t('eventUi.totalExpenses'),summary.expense,'red',<Wallet size={19}/>)}{card(t('eventUi.remainingBalance'),summary.balance,'green',<Scale size={19}/>)}</div><div className="event-method-grid">{methodCard(tab,'upi')}{methodCard(tab,'cash')}</div></>}
       {formOpen && !enhanced && <form key={tab} onSubmit={onAdd} className="event-entry-form">{field('party','party')}{field('phone','phone')}{field('category','note')}{field('total','total')}{field('paid','paidNow')}{modeSelect}<button className="event-primary" disabled={busy}>{t('save')}</button></form>}
-      <label className="event-search"><Search size={18}/><input placeholder={t(tab==='income'?'eventUi.searchIncome':'eventUi.searchExpense')} value={query} onChange={e=>setQuery(e.target.value)}/></label>
-      <div className={`event-table-wrap ${tab==='income'?'income-table':'expense-table'}`}><table><thead><tr>{(tab==='income'?['eventUi.member','eventUi.apartment','eventUi.status','eventUi.receiptNumber','eventUi.amount','eventUi.actions']:['eventUi.expenseReason','eventUi.department','eventUi.status','eventUi.billNumber','eventUi.date','eventUi.recordedBy','eventUi.amount','eventUi.actions']).map(x=><th key={x}>{t(x)}</th>)}</tr></thead><tbody>{records.map(e=><tr key={e._id}><td><b>{e.party}</b>{e.phone&&<small>{e.phone}</small>}</td><td>{e.category||'—'}</td><td><span className={`event-status ${status(e)===t('pending')?'due':''}`}>{status(e)}{paidOf(e)>0?` · ${statusMode(e)}`:''}</span></td><td>{e.receiptNo?`#${receiptNumber(e.receiptNo)}`:'—'}</td>{tab==='expense'&&<><td>{date((e as any).entryDate ?? (e as any).createdAt)}</td><td>—</td></>}<td className="event-amount">{money(e.amount)}</td><td><div className="event-row-actions">{e.receiptNo&&hasPermission('receipt:generate')&&<button aria-label={t('receipt')} onClick={()=>onReceipt(e)}><ReceiptText size={17}/></button>}{!closed&&canAdd(tab)&&e.amount>paidOf(e)&&!e.cancelReason&&<button aria-label={t('pay')} onClick={()=>setPayEntry(e)}><Plus size={17}/></button>}{!closed&&e.canEdit&&!e.cancelReason&&<><button aria-label={t('eventUi.editEntry')} onClick={()=>{setEditingEntry(e);setEntryDialog(e.kind);}}><Pencil size={16}/></button><button aria-label={t('eventUi.deleteEntry')} onClick={async()=>{if(!window.confirm(t('eventUi.deleteEntryConfirm')))return;const reason=window.prompt(t('eventUi.deleteEntryReason'),t('eventUi.entryRemoved'));if(reason&&reason.trim().length>=3)await onDeleteEntry(e,reason.trim());}}><Trash2 size={16}/></button></>}{approverAction(e, hasPermission('expense:approve'), onCancel, closed, t)}{tab==='expense'&&(e.receiptImageDataUrl||e.purchaseImageDataUrl)&&<button aria-label={t('eventUi.viewExpenseAttachments')} onClick={()=>{setExpenseDocuments(e);setExpenseImageIndex(0);}}><ImagePlus size={17}/></button>}<button aria-label={t('eventUi.recordDetails')} onClick={()=>setDetail(e.kind)}><MoreVertical size={17}/></button></div></td></tr>)}</tbody></table>{records.length===0&&<p className="event-empty">{t('empty')}</p>}</div>
+      <div className="my-3 flex flex-wrap items-center gap-2.5">
+        <label className="event-search !my-0 min-w-[200px] flex-1"><Search size={18}/><input placeholder={t(tab==='income'?'eventUi.searchIncome':'eventUi.searchExpense')} value={query} onChange={e=>setQuery(e.target.value)}/></label>
+        <label className="flex min-h-12 shrink-0 items-center gap-2 rounded-[10px] border border-slate-200 bg-white px-3 text-slate-600 shadow-sm">
+          <Filter size={17} className="shrink-0 text-slate-500" />
+          <span className="sr-only">{t('eventUi.filter')}</span>
+          <select
+            aria-label={t('eventUi.filter')}
+            value={recordFilter}
+            onChange={e => setRecordFilter(e.target.value as RecordFilter)}
+            className="!w-auto min-w-36 !border-0 !bg-transparent !px-0 !py-1 text-sm font-semibold text-ink focus:outline-none focus:ring-0"
+          >
+            <option value="all">{t('eventUi.filterAll')} ({number(filterCounts.all)})</option>
+            <option value="pending">{t('eventUi.filterPending')} ({number(filterCounts.pending)})</option>
+            <option value="completed">{t('eventUi.filterCompleted')} ({number(filterCounts.completed)})</option>
+            <option value="deleted">{t('eventUi.filterDeleted')} ({number(filterCounts.deleted)})</option>
+          </select>
+        </label>
+      </div>
+      {recordFilter === 'deleted' ? (
+        <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
+          <table className="w-full min-w-[680px] border-collapse text-left text-sm">
+            <thead className="bg-red-50 text-xs font-semibold text-red-900">
+              <tr>
+                <th className="px-4 py-3">{t(tab === 'income' ? 'eventUi.member' : 'eventUi.expenseReason')}</th>
+                <th className="px-3 py-3">{t(tab === 'income' ? 'eventUi.receiptNumber' : 'eventUi.billNumber')}</th>
+                <th className="px-3 py-3">{t('eventUi.amount')}</th>
+                <th className="px-3 py-3">{t('eventUi.deletedOn')}</th>
+                <th className="px-3 py-3">{t('eventUi.deletedBy')}</th>
+                <th className="px-4 py-3">{t('eventUi.deleteReason')}</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {records.map(e => (
+                <tr key={e._id} className="hover:bg-slate-50/70">
+                  <td className="px-4 py-3">
+                    <b className="block text-slate-700 line-through">{e.party}</b>
+                    {e.category && <small className="text-slate-500">{e.category}</small>}
+                  </td>
+                  <td className="px-3 py-3 font-mono text-xs text-slate-500">{e.receiptNo ? `#${receiptNumber(e.receiptNo)}` : '—'}</td>
+                  <td className="px-3 py-3 font-semibold text-slate-500 line-through whitespace-nowrap tabular-nums">{money(e.amount)}</td>
+                  <td className="px-3 py-3 text-xs text-slate-600 whitespace-nowrap">{deletedAtLabel(e)}</td>
+                  <td className="px-3 py-3 text-xs font-semibold text-slate-700 whitespace-nowrap">{deletedByLabel(e)}</td>
+                  <td className="px-4 py-3 text-xs text-red-700">{e.cancelReason || '—'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {records.length === 0 && <p className="p-6 text-center text-sm text-slate-500">{t('eventUi.noDeletedRecords')}</p>}
+        </div>
+      ) : (
+        <div className={`event-table-wrap ${tab==='income'?'income-table':'expense-table'}`}><table><thead><tr>{(tab==='income'?['eventUi.member','eventUi.apartment','eventUi.status','eventUi.receiptNumber','eventUi.amount','eventUi.actions']:['eventUi.expenseReason','eventUi.department','eventUi.status','eventUi.billNumber','eventUi.date','eventUi.recordedBy','eventUi.amount','eventUi.actions']).map(x=><th key={x}>{t(x)}</th>)}</tr></thead><tbody>{records.map(e=><tr key={e._id}><td><b>{e.party}</b>{e.phone&&<small>{e.phone}</small>}</td><td>{e.category||'—'}</td><td><span className={`event-status ${status(e)===t('pending')?'due':''}`}>{status(e)}{paidOf(e)>0?` · ${statusMode(e)}`:''}</span></td><td>{e.receiptNo?`#${receiptNumber(e.receiptNo)}`:'—'}</td>{tab==='expense'&&<><td>{date((e as any).entryDate ?? (e as any).createdAt)}</td><td>—</td></>}<td className="event-amount">{money(e.amount)}</td><td><div className="event-row-actions">{e.receiptNo&&hasPermission('receipt:generate')&&<button aria-label={t('receipt')} onClick={()=>onReceipt(e)}><ReceiptText size={17}/></button>}{!closed&&canAdd(tab)&&e.amount>paidOf(e)&&!e.cancelReason&&<button aria-label={t('pay')} onClick={()=>setPayEntry(e)}><Plus size={17}/></button>}{!closed&&e.canEdit&&!e.cancelReason&&<button aria-label={t('eventUi.editEntry')} onClick={()=>{setEditingEntry(e);setEntryDialog(e.kind);}}><Pencil size={16}/></button>}{!closed&&!e.cancelReason&&(e.canEdit||hasPermission('expense:approve'))&&<button aria-label={t('eventUi.deleteEntry')} title={t('eventUi.deleteEntry')} onClick={()=>void handleDeleteClick(e)}><Trash2 size={16}/></button>}{tab==='expense'&&(e.receiptImageDataUrl||e.purchaseImageDataUrl)&&<button aria-label={t('eventUi.viewExpenseAttachments')} onClick={()=>{setExpenseDocuments(e);setExpenseImageIndex(0);}}><ImagePlus size={17}/></button>}<button aria-label={t('eventUi.recordDetails')} onClick={()=>setDetail(e.kind)}><MoreVertical size={17}/></button></div></td></tr>)}</tbody></table>{records.length===0&&<p className="event-empty">{t('empty')}</p>}</div>
+      )}
       {payEntry&&<div className="event-pay-panel"><button className="event-close" onClick={()=>setPayEntry(undefined)} aria-label={t('eventUi.close')}><X size={18}/></button><b>{payEntry.party} · {t('pending')} {money(payEntry.amount-paidOf(payEntry))}</b><form onSubmit={e=>{onPay(payEntry,e);setPayEntry(undefined);}}><input name="amount" inputMode="decimal" placeholder={t('eventUi.amountPlaceholder')} required/>{modeSelect}<button className="event-primary" disabled={busy}>{t('pay')}</button></form></div>}
     </>}
     {tab === 'ledger' && <>
@@ -174,12 +265,6 @@ export default function EventWorkspace({ id, event, events = [], onSelectEvent, 
     {(enhanced||entryDialog==='expense'||editingEntry)&&entryDialog&&<EventEntryDialog key={editingEntry?`edit-${editingEntry._id}`:`new-${entryDialog}`} kind={entryDialog} event={event} busy={busy} error={error} initial={editingEntry} onClose={()=>{setEntryDialog(null);setEditingEntry(undefined);}} onSubmit={async e=>{const saved=editingEntry?await onUpdateEntry(editingEntry,e):await onAdd(e);if(saved){setEntryDialog(null);setEditingEntry(undefined);}}}/>}
     {enhanced&&receiptDesignerOpen&&<ReceiptDesigner event={event} entries={entries} onClose={()=>setReceiptDesignerOpen(false)}/>}
   </div>;
-}
-
-function approverAction(e: Entry, allowed: boolean, onCancel: (entry: Entry) => void, closed: boolean, t: (key: string) => string) {
-  if (!allowed) return null;
-  if (closed || e.cancelReason) return null;
-  return <button aria-label={t('void')} onClick={()=>onCancel(e)}><X size={16}/></button>;
 }
 
 function TeamMemberCards({ members, entries, isAdmin, money, date, t, onEdit, onRemove }: {

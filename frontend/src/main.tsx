@@ -130,7 +130,7 @@ function AppContent({ user, changeLanguage, onLogout, onAuthDone }: {
           <Route path="/my-events" element={user ? <Events /> : <Navigate to="/login" />} />
           <Route path="/overview" element={user ? <Suspense fallback={<p className="p-2 text-sm text-slate-500">{t('loading')}</p>}><Dashboard userId={user.email} /></Suspense> : <Navigate to="/login" />} />
           <Route path="/help" element={user ? <HelpCenter /> : <Navigate to="/login" />} />
-          <Route path="/events/:id" element={user ? <EventPage /> : <Navigate to="/login" />} />
+          <Route path="/events/:id" element={user ? <EventPage currentUserName={user.name} /> : <Navigate to="/login" />} />
           <Route path="/design-frames" element={<DesignFrames />} />
           <Route path="/types/:key" element={<TypePage loggedIn={!!user} />} />
           <Route path="/login" element={user ? <Navigate to={user.isAdmin ? '/admin' : '/overview'} replace /> : <AuthPage key="login" onDone={onAuthDone} onLanguageChange={changeLanguage} />} />
