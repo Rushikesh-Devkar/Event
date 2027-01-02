@@ -67,6 +67,36 @@ router.get('/:eventId', requirePermission('event:view'), async (_req, res) => {
   const memberCount = await EventMember.countDocuments({ eventId: event._id, active: true });
   res.json({ success: true, data: { ...data, myRole: role, canInviteMembers, permissions: res.locals.permissions, positions: member?.positions?.length ? member.positions : member?.position ? [member.position] : [], memberCount: memberCount + 1, managementDeadlinePassed: hasDeadlinePassed(event.endDate) } });
 });
+router.put('/:eventId/receipt-settings', requirePermission('event:edit'), async (req, res) => {
+  const { event } = res.locals;
+  assertBeforeDeadline(event.endDate);
+  const image = z.string().max(1_400_000).refine(
+    value => !value || /^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+=*$/i.test(value),
+    'Upload a PNG, JPEG, or WebP image',
+  );
+  const settings = z.object({
+    mandalName: z.string().trim().max(120),
+    organizerName: z.string().trim().max(80),
+    organizerMobile: z.string().trim().max(15),
+    address: z.string().trim().max(240),
+    sponsorName: z.string().trim().max(100),
+    sponsorLogoDataUrl: image,
+    eventImageDataUrl: image,
+    color: z.string().regex(/^#[0-9a-f]{6}$/i),
+    layout: z.enum(['classic', 'modern', 'thermal']),
+    include: z.object({
+      words: z.boolean(),
+      mode: z.boolean(),
+      qr: z.boolean(),
+      seal: z.boolean(),
+      signature: z.boolean(),
+      duplicate: z.boolean(),
+    }),
+  }).parse(req.body);
+  event.receiptSettings = settings;
+  await event.save();
+  res.json({ success: true, data: settings });
+});
 router.delete('/:eventId', requirePermission('event:delete'), async (_req, res) => {
   assertBeforeDeadline(res.locals.event.endDate);
   await Promise.all([Entry.deleteMany({ eventId: res.locals.event._id }), EventMember.deleteMany({ eventId: res.locals.event._id }), Event.deleteOne({ _id: res.locals.event._id })]);

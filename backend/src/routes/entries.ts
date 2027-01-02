@@ -29,9 +29,12 @@ router.get('/entries', requirePermission('event:view'), async (_req, res) => {
   if (!all && !can(res, 'income:add') && !can(res, 'expense:add') && !can(res, 'receipt:generate') && !can(res, 'expense:approve')) throw new AppError(403, 'FORBIDDEN', 'Not allowed');
   const filters = all ? {} : can(res, 'expense:approve') ? { $or: [{ kind: 'expense' }, { kind: 'income', createdBy: res.locals.userId }] } : { createdBy: res.locals.userId };
   const entries = await Entry.find({ eventId: res.locals.event._id, ...filters }).sort({ createdAt: -1 }).lean();
+  const recipientUsers = await User.find({ _id: { $in: [...new Set(entries.map(entry => entry.createdBy.toString()))] } }).select('name mobile').lean();
+  const recipientById = new Map(recipientUsers.map(user => [user._id.toString(), { name: user.name, mobile: user.mobile }]));
   const entriesWithPermissions = entries.map(entry => ({
     ...entry,
     canEdit: can(res, 'finance:view') || (entry.kind === 'expense' && can(res, 'expense:approve')) || entry.createdBy.toString() === res.locals.userId,
+    receivedBy: can(res, 'receipt:generate') ? recipientById.get(entry.createdBy.toString()) ?? null : null,
   }));
   let summary = null;
   if (all) {

@@ -20,6 +20,7 @@ type Props = {
   onUpdateMember: (memberId: string, permissions: string[], positions: string[]) => Promise<void>;
   onRemoveMember: (memberId: string) => Promise<void>;
   onReceipt: (entry: Entry) => void; onClose: () => void;
+  onSaveReceiptSettings: (settings: import('./ReceiptPaper').ReceiptSettings) => Promise<void>;
 };
 const modes = ['cash', 'upi', 'bank', 'cheque'];
 const permissionChoices = ['finance:view', 'income:add', 'expense:add', 'expense:approve', 'receipt:generate', 'report:view', 'event:edit', 'event:close'];
@@ -38,7 +39,7 @@ function readDeletedMeta(eventId: string | undefined, entryId: string): { delete
   }
 }
 
-export default function EventWorkspace({ id, event, events = [], onSelectEvent, enhanced, entries, summary, members, role, tab, onTab, error, busy, onExport, onAdd, onPay, onCancel, onUpdateEntry, onDeleteEntry, onInvite, onUpdateMember, onRemoveMember, onReceipt, onClose }: Props) {
+export default function EventWorkspace({ id, event, events = [], onSelectEvent, enhanced, entries, summary, members, role, tab, onTab, error, busy, onExport, onAdd, onPay, onCancel, onUpdateEntry, onDeleteEntry, onInvite, onUpdateMember, onRemoveMember, onReceipt, onClose, onSaveReceiptSettings }: Props) {
   const { t, i18n } = useTranslation();
   const money = useMoney();
   const manager = ['owner', 'admin'].includes(role);
@@ -47,6 +48,7 @@ export default function EventWorkspace({ id, event, events = [], onSelectEvent, 
   const isAdmin = !!event.isAdmin || role === 'owner';
   const canManageMembers = manager && !deadlinePassed;
   const canInviteMembers = canManageMembers;
+  const canCustomizeReceipt = hasPermission('event:edit');
   const closed = ['completed', 'archived'].includes(event.status);
   const [detail, setDetail] = useState<'income' | 'expense' | null>(null);
   const [detailMode, setDetailMode] = useState<'upi' | 'cash'>('upi');
@@ -263,7 +265,7 @@ export default function EventWorkspace({ id, event, events = [], onSelectEvent, 
     {vendorEntry&&<div className="event-modal-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)setVendorEntry(undefined);}}><section className="event-detail-modal event-document-modal" role="dialog" aria-modal="true"><header><span className="event-detail-icon"><FileText size={23}/></span><div><h2>{vendorEntry.party}</h2><p>{vendorEntry.category||t('eventUi.expenseEntry')}</p></div><button className="event-icon-button" onClick={()=>setVendorEntry(undefined)} aria-label={t('eventUi.close')}><X size={22}/></button></header><div className="event-doc-content"><p>{t('eventUi.recordedAmount')} <b>{money(vendorEntry.amount)}</b></p>{vendorEntry.payments.map((p,i)=><p key={i}>{date(p.date)} · {t(`mode.${p.mode}`)} · {money(p.amount)}</p>)}</div><footer><button className="event-secondary" onClick={()=>onReceipt(vendorEntry)}><ReceiptText size={16}/>{t('eventUi.printReceipt')}</button><button className="event-secondary" onClick={()=>setVendorEntry(undefined)}>{t('eventUi.close')}</button></footer></section></div>}
     {tab==='team'&&canManageMembers&&<TeamMemberCards members={members} entries={entries} isAdmin={isAdmin} money={money} date={date} t={t} onEdit={member=>{setInviteError('');setEditingMember(member);setEditingPermissions(member.effectivePermissions??[]);setEditingPositions(member.positions?.length?member.positions:member.position?[member.position]:[]);}} onRemove={async member=>{try{await onRemoveMember(member._id);}catch(e:any){setInviteError(e.code||'UNKNOWN');}}}/>}
     {(enhanced||entryDialog==='expense'||editingEntry)&&entryDialog&&<EventEntryDialog key={editingEntry?`edit-${editingEntry._id}`:`new-${entryDialog}`} kind={entryDialog} event={event} busy={busy} error={error} initial={editingEntry} onClose={()=>{setEntryDialog(null);setEditingEntry(undefined);}} onSubmit={async e=>{const saved=editingEntry?await onUpdateEntry(editingEntry,e):await onAdd(e);if(saved){setEntryDialog(null);setEditingEntry(undefined);}}}/>}
-    {enhanced&&receiptDesignerOpen&&<ReceiptDesigner event={event} entries={entries} onClose={()=>setReceiptDesignerOpen(false)}/>}
+    {enhanced&&receiptDesignerOpen&&<ReceiptDesigner event={event} entries={entries} canCustomize={canCustomizeReceipt} saving={busy} error={error} onSave={onSaveReceiptSettings} onClose={()=>setReceiptDesignerOpen(false)}/>}
   </div>;
 }
 

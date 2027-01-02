@@ -13,6 +13,7 @@ export type Entry = {
   entryDate?: string;
   createdAt?: string;
   updatedAt?: string;
+  receivedBy?: { name?: string; mobile?: string } | null;
   amount: number;
   payments: { amount: number; mode: string; date: string }[];
   receiptNo?: number;

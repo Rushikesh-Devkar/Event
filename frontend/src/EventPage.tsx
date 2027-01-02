@@ -1,9 +1,11 @@
-import { FormEvent, useEffect, useMemo, useState } from 'react';
+import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { ArrowLeft, Download, Printer, Share2 } from 'lucide-react';
 import { api } from './api';
 import EventWorkspace from './EventWorkspace';
-import { Entry, paidOf, useMoney } from './Money';
+import { Entry, paidOf } from './Money';
+import { createReceiptImage, defaultReceiptSettings, downloadReceiptImage, openDonorWhatsAppWithReceipt, ReceiptPaper, ReceiptSettings } from './ReceiptPaper';
 const paise = (v: string) => /^\d{1,10}(\.\d{1,2})?$/.test(v || '0') ? Math.round(Number(v || 0) * 100) : NaN;
 const DELETED_META_PREFIX = 'eventkhata:deleted-meta:';
 
@@ -36,8 +38,10 @@ export default function EventPage({ currentUserName = '' }: { currentUserName?: 
   const [query, setQuery] = useState('');
   const [key, setKey] = useState(() => crypto.randomUUID());
   const [receipt, setReceipt] = useState<Entry>();
+  const receiptPaperRef = useRef<HTMLElement>(null);
+  const [receiptActionMessage, setReceiptActionMessage] = useState('');
+  const [receiptActionBusy, setReceiptActionBusy] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [color, setColor] = useState('#0f8b8d');
   const [detail, setDetail] = useState<'income' | 'expense' | null>(null);
   const [inviteOpen, setInviteOpen] = useState(false);
   const [entryFormOpen, setEntryFormOpen] = useState(false);
@@ -51,7 +55,6 @@ export default function EventPage({ currentUserName = '' }: { currentUserName?: 
   const canAdd = (kind: string) => approver || role === 'accountant' || (role === 'collector' && kind === 'income');
   const money = (n: number) => new Intl.NumberFormat(`${i18n.language}-IN`, { style: 'currency', currency: 'INR' }).format(n / 100);
   const setTab = (next: string) => { const p = new URLSearchParams(params); if (next === 'overview') p.delete('tab'); else p.set('tab', next); setParams(p, { replace: true }); setError(''); setEntryFormOpen(false); };
-  const moneyValue = useMoney();
 
   async function load() {
     const ev = await api(base); setEvent(ev);
@@ -145,6 +148,48 @@ export default function EventPage({ currentUserName = '' }: { currentUserName?: 
       saveDeletedMeta(id, entry._id, currentUserName);
     });
   }
+  async function saveReceiptSettings(settings: ReceiptSettings) {
+    setError('');
+    setBusy(true);
+    try {
+      await api(`${base}/receipt-settings`, 'PUT', settings);
+      await load();
+    } catch (error) {
+      fail(error);
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function getReceiptFile(): Promise<File | null> {
+    if (!receiptPaperRef.current || !receipt) return null;
+    return createReceiptImage(receiptPaperRef.current, receipt.receiptNo);
+  }
+  async function downloadReceipt() {
+    setReceiptActionBusy(true);
+    setReceiptActionMessage('');
+    try {
+      const file = await getReceiptFile();
+      if (file) downloadReceiptImage(file);
+    } catch {
+      setReceiptActionMessage(t('eventUi.receiptImageExportFailed'));
+    } finally {
+      setReceiptActionBusy(false);
+    }
+  }
+  async function shareReceipt() {
+    setReceiptActionBusy(true);
+    setReceiptActionMessage('');
+    try {
+      if (!receiptPaperRef.current || !receipt) return;
+      const message = `${event.name} · ${t('receipt')} #${receipt.receiptNo} · ${receipt.party}`;
+      await openDonorWhatsAppWithReceipt(receiptPaperRef.current, receipt.receiptNo, receipt.phone, message);
+      setReceiptActionMessage(t('eventUi.receiptChatAttachInstructions'));
+    } catch (reason) {
+      setReceiptActionMessage(t(reason instanceof Error && reason.message === 'receiptDonorPhoneMissing' ? 'eventUi.receiptDonorPhoneMissing' : 'eventUi.receiptImageExportFailed'));
+    } finally {
+      setReceiptActionBusy(false);
+    }
+  }
   function pay(entry: Entry, e: FormEvent<HTMLFormElement>) {
     const f = values(e), amount = paise(f.amount);
     if (!(amount > 0)) return setError('amount');
@@ -181,22 +226,16 @@ export default function EventPage({ currentUserName = '' }: { currentUserName?: 
   };
 
   if (!event) return <p>{error ? t(`errors.${error}`, t('errors.UNKNOWN')) : t('loading')}</p>;
-  if (receipt) return (
-    <div>
-      <div className="mb-3 flex justify-center gap-2 print:hidden">{['#0f8b8d', '#c2410c', '#1d4ed8', '#6d28d9', '#15803d'].map(c => <button key={c} aria-label={c} onClick={() => setColor(c)} className="size-8 rounded-full" style={{ background: c }} />)}</div>
-      <article className="panel mx-auto max-w-md border-t-8" style={{ borderTopColor: color }}>
-        <h1 className="text-2xl font-bold">{event.name}</h1>
-        <p>{t('receipt')} #{receipt.receiptNo}</p>
-        <p className="mt-3 text-lg">{receipt.party}</p>
-        {receipt.payments.map((p, i) => <p key={i} className="flex justify-between"><span>{new Date(p.date).toLocaleDateString(`${i18n.language}-IN`)}, {t(`mode.${p.mode}`)}</span><span>{money(p.amount)}</span></p>)}
-        <p className="mt-2 flex justify-between border-t pt-2 text-xl font-bold"><span>{t('paid')}</span><span>{money(paidOf(receipt))}</span></p>
-      </article>
-      <div className="mt-4 flex justify-center gap-3 print:hidden">
-        <button className="btn" onClick={() => window.print()}>{t('print')}</button>
-        <a className="btn !bg-green-700" target="_blank" rel="noreferrer" href={`https://wa.me/${receipt.phone?.replace(/\D/g, '').replace(/^(\d{10})$/, '91$1') ?? ''}?text=${encodeURIComponent(`${event.name}\n${t('receipt')} #${receipt.receiptNo}\n${receipt.party}: ${money(paidOf(receipt))}`)}`}>WhatsApp</a>
-        <button onClick={() => setReceipt(undefined)}>{t('back')}</button>
-      </div>
-    </div>
-  );
-  return <EventWorkspace id={id} event={event} events={eventsList} onSelectEvent={nextId => navigate(`/events/${nextId}?tab=ledger`)} enhanced={event.category !== 'birthday'} entries={data.entries} summary={data.summary} members={members} role={role} tab={tab} onTab={setTab} error={error} busy={busy} onExport={exportCsv} onAdd={addEntry} onUpdateEntry={updateEntry} onDeleteEntry={deleteEntry} onPay={pay} onCancel={(entry) => { const reason = prompt(t('reason')); if (reason && reason.trim().length >= 3) run(async () => { await api(`${base}/entries/${entry._id}/cancel`, 'POST', { reason: reason.trim() }); saveDeletedMeta(id, entry._id, currentUserName); }); }} onInvite={inviteMember} onUpdateMember={updateMember} onRemoveMember={removeMember} onReceipt={setReceipt} onClose={() => confirm(t('closeAsk')) && run(() => api(`${base}/close`, 'POST'))} />;
+  if (receipt) {
+    const receiptSettings = defaultReceiptSettings(event);
+    return <div className="event-modal-backdrop event-receipt-backdrop">
+      <section className="event-receipt-modal event-single-receipt" role="dialog" aria-modal="true" aria-label={t('receipt')}>
+        <header className="event-single-receipt-header print:hidden"><button type="button" className="event-secondary" onClick={()=>setReceipt(undefined)}><ArrowLeft size={17}/>{t('back')}</button><strong>{t('receipt')} #{receipt.receiptNo}</strong></header>
+        <div className="event-single-receipt-paper"><ReceiptPaper ref={receiptPaperRef} event={event} entry={receipt} settings={receiptSettings}/></div>
+        {receiptActionMessage&&<p role="status" className="event-receipt-action-message print:hidden">{receiptActionMessage}</p>}
+        <footer className="event-single-receipt-actions print:hidden"><button className="event-whatsapp" disabled={receiptActionBusy} onClick={()=>void shareReceipt()}><Share2 size={17}/>{t('eventUi.sendOnWhatsApp')}</button><button className="event-primary" disabled={receiptActionBusy} onClick={()=>void downloadReceipt()}><Download size={17}/>{t('eventUi.downloadImage')}</button><button className="event-secondary" onClick={()=>window.print()}><Printer size={17}/>{t('eventUi.printPdf')}</button><button className="event-secondary" onClick={()=>setReceipt(undefined)}>{t('back')}</button></footer>
+      </section>
+    </div>;
+  }
+  return <EventWorkspace id={id} event={event} events={eventsList} onSelectEvent={nextId => navigate(`/events/${nextId}?tab=ledger`)} enhanced={event.category !== 'birthday'} entries={data.entries} summary={data.summary} members={members} role={role} tab={tab} onTab={setTab} error={error} busy={busy} onExport={exportCsv} onAdd={addEntry} onUpdateEntry={updateEntry} onDeleteEntry={deleteEntry} onPay={pay} onCancel={(entry) => { const reason = prompt(t('reason')); if (reason && reason.trim().length >= 3) run(async () => { await api(`${base}/entries/${entry._id}/cancel`, 'POST', { reason: reason.trim() }); saveDeletedMeta(id, entry._id, currentUserName); }); }} onInvite={inviteMember} onUpdateMember={updateMember} onRemoveMember={removeMember} onReceipt={setReceipt} onClose={() => confirm(t('closeAsk')) && run(() => api(`${base}/close`, 'POST'))} onSaveReceiptSettings={saveReceiptSettings} />;
 }
