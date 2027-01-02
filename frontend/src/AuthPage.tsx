@@ -195,8 +195,8 @@ export default function AuthPage({ isRegister, onDone, onLanguageChange }: { isR
           {/* Mobile dark hero header */}
           <section className={`relative text-white lg:hidden ${isOtpFlow ? 'pb-12 pt-2.5' : isRegister ? 'pb-10 pt-2.5' : 'pb-11 pt-2.5'}`} style={{ background: 'linear-gradient(135deg,#182428 0%,#152c31 58%,#13393d 100%)' }}>
             <div className="px-4 sm:px-5">
-              <div className="flex h-10 items-center justify-between gap-3">
-                <img src="/eventkhata-logo-light.svg" alt="EventKhata" className="h-8 w-auto max-w-[130px] shrink-0" />
+              <div className="flex h-11 items-center justify-between gap-3">
+                <img src="/eventkhata-logo-light.svg" alt="EventKhata" className="h-10 w-auto max-w-[165px] shrink-0" />
                 {view === 'verified' ? (
                   <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-500/20 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-200">
                     <CheckCircle2 size={13} />
@@ -234,9 +234,9 @@ export default function AuthPage({ isRegister, onDone, onLanguageChange }: { isR
 
           {/* Main white auth card */}
           <section className="auth-form-card relative mx-3 -mt-8 min-h-0 rounded-[22px] border border-slate-200/80 bg-white px-0 pb-2 pt-0.5 shadow-[0_14px_40px_rgba(15,23,42,0.12)] sm:mx-auto sm:max-w-[470px] sm:pb-4 lg:mx-0 lg:mt-0 lg:rounded-2xl lg:pb-2">
-            <header className="hidden h-12 items-center gap-3 border-b border-slate-200 px-4 sm:h-14 sm:px-6 lg:flex">
-              <img src="/eventkhata-icon.svg" alt="" className="size-9 rounded-lg" />
-              <span className="text-lg font-bold text-ink">EventKhata</span>
+            <header className="hidden h-14 items-center gap-3 border-b border-slate-200 px-4 sm:px-6 lg:flex">
+              <img src="/eventkhata-icon.svg" alt="" className="size-10 rounded-lg" />
+              <span className="text-xl font-bold text-ink">EventKhata</span>
             </header>
 
             <div className="hidden grid-cols-2 border-b border-slate-200 lg:grid">
