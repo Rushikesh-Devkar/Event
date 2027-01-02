@@ -10,6 +10,8 @@ const schema = new Schema({
   description: String,
   referenceNo: String,
   entryDate: Date,
+  receiptImageDataUrl: String,
+  purchaseImageDataUrl: String,
   amount: int,
   payments: [{ amount: int, mode: { type: String, enum: ['cash', 'upi', 'bank', 'cheque'] }, date: { type: Date, default: Date.now }, by: { type: Schema.Types.ObjectId, ref: 'User' } }],
   receiptNo: Number,

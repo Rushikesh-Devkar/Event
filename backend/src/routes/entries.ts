@@ -16,6 +16,10 @@ const open = (res: Response) => {
 };
 const amount = z.number().int().positive().max(1e12);
 const mode = z.enum(['cash', 'upi', 'bank', 'cheque']);
+const expenseImage = z.string().max(1_400_000).default('').refine(
+  value => !value || /^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+=*$/i.test(value),
+  'Upload a PNG, JPEG, or WebP image',
+);
 const nextReceipt = async (eventId: unknown) =>
   (await Event.collection.findOneAndUpdate({ _id: eventId as any }, { $inc: { receiptSeq: 1 } }, { returnDocument: 'after' }))!.receiptSeq;
 
@@ -42,7 +46,16 @@ router.post('/entries', requirePermission('event:view'), async (req, res) => {
   open(res);
   const b = z.object({ kind: z.enum(['income', 'expense']), party: z.string().trim().min(1).max(120), phone: z.string().max(15).optional(),
     category: z.string().max(60).optional(), address: z.string().max(240).optional(), description: z.string().max(500).optional(),
-    referenceNo: z.string().max(80).optional(), entryDate: z.coerce.date().optional(), amount, paid: z.number().int().min(0), mode, requestKey: z.string().uuid() })
+    referenceNo: z.string().max(80).optional(), entryDate: z.coerce.date().optional(), receiptImageDataUrl: expenseImage,
+    purchaseImageDataUrl: expenseImage, amount, paid: z.number().int().min(0), mode, requestKey: z.string().uuid() })
+    .superRefine((entry, context) => {
+      if (entry.kind === 'expense' && entry.amount > 50_000 && !entry.receiptImageDataUrl) {
+        context.addIssue({ code: 'custom', path: ['receiptImageDataUrl'], message: 'A receipt is required for expenses over ₹500' });
+      }
+      if (entry.kind === 'income' && (entry.receiptImageDataUrl || entry.purchaseImageDataUrl)) {
+        context.addIssue({ code: 'custom', path: ['receiptImageDataUrl'], message: 'Expense images are only allowed for expense entries' });
+      }
+    })
     .refine(x => x.paid <= x.amount, { message: 'Paid exceeds total', path: ['paid'] }).parse(req.body);
   if (!can(res, `${b.kind}:add`)) throw new AppError(403, 'FORBIDDEN', 'Not allowed');
   const { paid, mode: m, ...data } = b;

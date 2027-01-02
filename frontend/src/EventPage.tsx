@@ -85,15 +85,25 @@ export default function EventPage() {
   }
   const values = (e: FormEvent<HTMLFormElement>) => { e.preventDefault(); return Object.fromEntries(new FormData(e.currentTarget) as any) as Record<string, string>; };
 
-  function addEntry(e: FormEvent<HTMLFormElement>) {
+  async function addEntry(e: FormEvent<HTMLFormElement>): Promise<boolean> {
     const form = e.currentTarget, f = values(e);
     const amount = paise(f.total), paid = paise(f.paid);
-    if (!f.party.trim()) return setError('required');
-    if (!(amount > 0) || !(paid >= 0 && paid <= amount)) return setError('amount');
-    run(async () => {
-      await api(`${base}/entries`, 'POST', { kind: f.kind || tab, party: f.party, phone: f.phone, category: f.category, address: f.address, description: f.description, referenceNo: f.referenceNo, ...(f.entryDate && { entryDate: f.entryDate }), amount, paid, mode: f.mode, requestKey: key });
+    if (!f.party.trim()) { setError('required'); return false; }
+    if (!(amount > 0) || !(paid >= 0 && paid <= amount)) { setError('amount'); return false; }
+    setError('');
+    setBusy(true);
+    try {
+      await api(`${base}/entries`, 'POST', { kind: f.kind || tab, party: f.party, phone: f.phone, category: f.category, address: f.address, description: f.description, referenceNo: f.referenceNo, ...(f.entryDate && { entryDate: f.entryDate }), ...(f.receiptImageDataUrl && { receiptImageDataUrl: f.receiptImageDataUrl }), ...(f.purchaseImageDataUrl && { purchaseImageDataUrl: f.purchaseImageDataUrl }), amount, paid, mode: f.mode, requestKey: key });
       form.reset(); setKey(crypto.randomUUID());
-    });
+      setEntryFormOpen(false);
+      try { await load(); } catch (error) { fail(error); }
+      return true;
+    } catch (error) {
+      fail(error);
+      return false;
+    } finally {
+      setBusy(false);
+    }
   }
   function pay(entry: Entry, e: FormEvent<HTMLFormElement>) {
     const f = values(e), amount = paise(f.amount);

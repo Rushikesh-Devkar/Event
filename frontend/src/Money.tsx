@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ArrowDownRight, ArrowUpRight, FileText, Printer, ReceiptText, Scale, Search, Wallet } from 'lucide-react';
-export type Entry = { _id: string; kind: 'income' | 'expense'; party: string; phone?: string; category?: string; amount: number; payments: { amount: number; mode: string; date: string }[]; receiptNo?: number; cancelReason?: string };
+export type Entry = { _id: string; kind: 'income' | 'expense'; party: string; phone?: string; category?: string; amount: number; payments: { amount: number; mode: string; date: string }[]; receiptNo?: number; receiptImageDataUrl?: string; purchaseImageDataUrl?: string; cancelReason?: string };
 export const paidOf = (e: Entry) => e.payments.reduce((n, p) => n + p.amount, 0);
 export function useMoney() {
   const { i18n } = useTranslation();

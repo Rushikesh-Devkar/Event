@@ -1,22 +1,66 @@
 import { FormEvent, useMemo, useState } from 'react';
-import { CalendarDays, Calculator, Check, Store, Wallet, X } from 'lucide-react';
+import { CalendarDays, Calculator, Check, ImagePlus, Store, Wallet, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import './event-page.css';
 
 type Kind = 'income' | 'expense' | 'vendor';
-type Props = { kind: Kind; event: any; busy: boolean; onClose: () => void; onSubmit: (e: FormEvent<HTMLFormElement>) => void };
+type Props = { kind: Kind; event: any; busy: boolean; error: string; onClose: () => void; onSubmit: (e: FormEvent<HTMLFormElement>) => Promise<void> };
+const MAX_IMAGE_LENGTH = 1_200_000;
 
-export default function EventEntryDialog({ kind, event, busy, onClose, onSubmit }: Props) {
+function compressImage(file: File): Promise<string> {
+  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) return Promise.reject(new Error('imageType'));
+  if (file.size > 15_000_000) return Promise.reject(new Error('imageSize'));
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('imageRead'));
+    reader.onload = () => {
+      const image = new Image();
+      image.onerror = () => reject(new Error('imageRead'));
+      image.onload = () => {
+        const scale = Math.min(1, 1600 / Math.max(image.width, image.height));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(image.width * scale));
+        canvas.height = Math.max(1, Math.round(image.height * scale));
+        const context = canvas.getContext('2d');
+        if (!context) return reject(new Error('imageRead'));
+        context.drawImage(image, 0, 0, canvas.width, canvas.height);
+        for (const quality of [0.82, 0.68, 0.54, 0.4]) {
+          const result = canvas.toDataURL('image/webp', quality);
+          if (result.length <= MAX_IMAGE_LENGTH) return resolve(result);
+        }
+        reject(new Error('imageSize'));
+      };
+      image.src = String(reader.result);
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+export default function EventEntryDialog({ kind, event, busy, error, onClose, onSubmit }: Props) {
   const { t } = useTranslation();
   const [status, setStatus] = useState('paid');
   const [paid, setPaid] = useState('');
   const [due, setDue] = useState('');
   const [method, setMethod] = useState('upi');
   const [work, setWork] = useState('');
+  const [receiptImage, setReceiptImage] = useState('');
+  const [purchaseImage, setPurchaseImage] = useState('');
+  const [imageError, setImageError] = useState('');
   const today = useMemo(() => new Date().toISOString().slice(0, 10), []);
   const title = kind === 'income' ? t('eventUi.newIncome') : kind === 'expense' ? t('eventUi.newExpense') : t('eventUi.newVendor');
   const amount = kind === 'vendor' ? (Number(paid || 0) + Number(due || 0)).toString() : paid;
-  const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
+    const totalAmount = Number(kind === 'vendor' ? amount : paid) || 0;
+    if (kind === 'expense' && totalAmount > 500 && !receiptImage) {
+      e.preventDefault();
+      setImageError(t('eventUi.receiptRequired'));
+      return;
+    }
+    if (kind === 'expense') {
+      const form = e.currentTarget;
+      (form.elements.namedItem('receiptImageDataUrl') as HTMLInputElement).value = receiptImage;
+      (form.elements.namedItem('purchaseImageDataUrl') as HTMLInputElement).value = purchaseImage;
+    }
     if (kind === 'vendor') {
       const form = e.currentTarget;
       const total = form.elements.namedItem('total') as HTMLInputElement;
@@ -30,7 +74,7 @@ export default function EventEntryDialog({ kind, event, busy, onClose, onSubmit 
       paidField.value = status === 'paid' ? (paid || '0') : status === 'pending' ? '0' : paid || '0';
       totalField.value = paid || '0';
     }
-    onSubmit(e);
+    await onSubmit(e);
   };
   const input = (label: string, name: string, opts: { placeholder?: string; type?: string; required?: boolean; full?: boolean; onChange?: (value: string) => void } = {}) => <label className={opts.full ? 'event-form-full' : ''}>{label}<input name={name} type={opts.type ?? 'text'} placeholder={opts.placeholder} required={opts.required} onChange={e=>opts.onChange?.(e.target.value)} /></label>;
   return <div className="event-modal-backdrop event-form-backdrop" role="presentation" onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}>
@@ -42,6 +86,10 @@ export default function EventEntryDialog({ kind, event, busy, onClose, onSubmit 
           <input type="hidden" name="total" value={kind === 'vendor' ? amount : paid}/>
           <input type="hidden" name="paid" value={status === 'paid' ? (kind === 'vendor' ? paid : paid) : '0'}/>
           <input type="hidden" name="mode" value={method}/>
+          {kind === 'expense' && <>
+            <input type="hidden" name="receiptImageDataUrl" />
+            <input type="hidden" name="purchaseImageDataUrl" />
+          </>}
           {kind === 'income' && <>
             {input(t('eventUi.memberOrPayer'), 'party', { placeholder: t('eventUi.memberNamePlaceholder'), required: true, full: true })}
             {input(t('eventUi.phone'), 'phone', { type: 'tel', placeholder: '+९१' })}
@@ -57,6 +105,14 @@ export default function EventEntryDialog({ kind, event, busy, onClose, onSubmit 
             <label className="event-form-full">{t('eventUi.expenseCategory')}<select name="category" value={work} onChange={e => setWork(e.target.value)} required><option value="">{t('eventUi.chooseCategory')}</option>{['मूर्ती','मंडप','सजावट','लाईट व साऊंड','जेवण','इतर'].map(x=><option key={x}>{x}</option>)}</select></label>
             {input(t('eventUi.vendorOrRecipient'), 'party', { required: true, full: true })}
             {input(t('eventUi.amountRupees'), 'amountDisplay', { type: 'number', placeholder: '०', required: true, onChange: setPaid })}
+            <div className="event-form-full event-attachment-fields">
+              <p>{t('eventUi.expenseAttachmentsHint')}</p>
+              <label>{t('eventUi.receiptPhoto')}<input type="file" accept="image/png,image/jpeg,image/webp" capture="environment" required={Number(paid) > 500} onChange={async e=>{setImageError('');const file=e.target.files?.[0];if(!file){setReceiptImage('');return;}try{setReceiptImage(await compressImage(file));}catch(error){setReceiptImage('');setImageError(t(`eventUi.${error instanceof Error ? error.message : 'imageReadError'}`));e.target.value='';}}}/></label>
+              {receiptImage && <div className="event-attachment-preview"><img src={receiptImage} alt={t('eventUi.receiptPhoto')}/><button type="button" onClick={()=>setReceiptImage('')}>{t('eventUi.removeAttachment')}</button></div>}
+              <label>{t('eventUi.purchasePhoto')}<input type="file" accept="image/png,image/jpeg,image/webp" capture="environment" onChange={async e=>{setImageError('');const file=e.target.files?.[0];if(!file){setPurchaseImage('');return;}try{setPurchaseImage(await compressImage(file));}catch(error){setPurchaseImage('');setImageError(t(`eventUi.${error instanceof Error ? error.message : 'imageReadError'}`));e.target.value='';}}}/></label>
+              {purchaseImage && <div className="event-attachment-preview"><img src={purchaseImage} alt={t('eventUi.purchasePhoto')}/><button type="button" onClick={()=>setPurchaseImage('')}>{t('eventUi.removeAttachment')}</button></div>}
+              {imageError && <p role="alert" className="event-attachment-error">{imageError}</p>}
+            </div>
             <label>{t('eventUi.date')}<input name="entryDate" type="date" defaultValue={today}/></label>
             <label>{t('eventUi.status')}<select value={status} onChange={e => setStatus(e.target.value)}><option value="paid">{t('eventUi.paid')}</option><option value="pending">{t('pending')}</option></select></label>
             {input(t('eventUi.referenceNumber'), 'referenceNo')}
@@ -74,6 +130,7 @@ export default function EventEntryDialog({ kind, event, busy, onClose, onSubmit 
             <label className="event-form-full">{t('eventUi.notes')}<textarea name="description" rows={3} /></label>
           </>}
         </div>
+        {error && <p role="alert" className="event-attachment-error event-form-full">{t(`errors.${error}`, t('errors.UNKNOWN'))}</p>}
         <footer><button type="button" className="event-secondary" onClick={onClose}>{t('cancel')}</button><button className="event-primary" disabled={busy}><Check size={17}/>{kind==='income'?t('eventUi.saveIncome'):kind==='expense'?t('eventUi.saveExpense'):t('eventUi.saveVendor')}</button></footer>
       </form>
     </section>
