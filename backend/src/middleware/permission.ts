@@ -5,9 +5,13 @@ import { AppError } from '../utils/http';
 
 const view = ['event:view'];
 const finance = [...view, 'finance:view', 'income:add', 'expense:add', 'receipt:generate', 'report:view'];
+export const MEMBER_PERMISSIONS = ['event:view', 'finance:view', 'income:add', 'expense:add', 'receipt:generate', 'report:view', 'expense:approve', 'event:edit', 'event:close'] as const;
+const positionsOf = (positions?: string[] | string | null) => Array.isArray(positions) ? positions : positions ? [positions] : [];
+export const isEventManager = (role?: Role, positions?: string[] | string | null) => role === 'owner' || role === 'admin' || positionsOf(positions).some(position => position === 'admin' || position === 'president');
+export const isEventAdmin = (role?: Role, positions?: string[] | string | null) => role === 'owner' || role === 'admin' || positionsOf(positions).includes('admin');
 export const PERMISSIONS: Record<Role, string[]> = {
   owner: ['*'],
-  admin: [...finance, 'expense:approve', 'member:manage', 'event:edit'],
+  admin: ['*'],
   treasurer: [...finance, 'expense:approve'],
   accountant: finance,
   collector: [...view, 'income:add', 'receipt:generate'],
@@ -26,10 +30,15 @@ export const requirePermission = (permission: string): RequestHandler => async (
   const member = event.scope === 'personal' ? null : await EventMember.findOne({ eventId, userId, active: true });
   const role: Role | undefined = event.ownerId.toString() === userId ? 'owner' : member?.role;
   if (!role) throw notFound;
-  const allowed = PERMISSIONS[role];
-  const inviteOnly = permission === 'member:invite' && (allowed.includes('member:manage') || !!member?.canInviteMembers);
+  const positions = member?.positions?.length ? member.positions : member?.position ? [member.position] : [];
+  const manager = isEventManager(role, positions);
+  const allowed = manager ? ['*'] : member?.permissions ?? PERMISSIONS[role];
+  if (!allowed.includes('event:view')) allowed.push('event:view');
+  if (member?.canInviteMembers && !allowed.includes('member:invite')) allowed.push('member:invite');
+  if (['member:invite', 'member:manage', 'event:delete'].includes(permission) && !manager) throw new AppError(403, 'FORBIDDEN', 'Only the event admin or president can manage members');
+  const inviteOnly = false;
   if (!allowed.includes('*') && !allowed.includes(permission) && !inviteOnly)
     throw new AppError(403, 'FORBIDDEN', 'You do not have permission for this action');
-  Object.assign(res.locals, { event, role, canInviteMembers: role === 'owner' || role === 'admin' || !!member?.canInviteMembers });
+  Object.assign(res.locals, { event, role: manager && role !== 'owner' ? 'admin' : role, permissions: allowed.includes('*') ? MEMBER_PERMISSIONS : allowed, isManager: manager, isAdmin: isEventAdmin(role, positions), isPresident: positions.includes('president'), canInviteMembers: manager });
   next();
 };

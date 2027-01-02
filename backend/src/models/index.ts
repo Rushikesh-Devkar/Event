@@ -44,6 +44,8 @@ const member = new Schema({
   userId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
   role: { type: String, enum: ROLES, required: true },
   position: { type: String, enum: MEMBER_POSITIONS },
+  positions: { type: [{ type: String, enum: MEMBER_POSITIONS }], default: undefined },
+  permissions: { type: [String], default: undefined },
   canInviteMembers: { type: Boolean, default: false },
   active: { type: Boolean, default: true },
 }, { timestamps: true });

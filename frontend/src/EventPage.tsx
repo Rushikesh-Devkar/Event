@@ -44,8 +44,10 @@ export default function EventPage() {
 
   async function load() {
     const ev = await api(base); setEvent(ev);
-    if (!['volunteer', 'viewer'].includes(ev.myRole)) setData(await api(`${base}/entries`));
-    if (['owner', 'admin'].includes(ev.myRole)) setMembers(await api(`${base}/members`));
+    if (['finance:view', 'report:view', 'income:add', 'expense:add', 'receipt:generate', 'expense:approve'].some(permission => ev.permissions?.includes(permission))) setData(await api(`${base}/entries`));
+    else setData({ entries: [], summary: null });
+    if (['owner', 'admin'].includes(ev.myRole) || ev.permissions?.includes('member:manage')) setMembers(await api(`${base}/members`));
+    else setMembers([]);
   }
   const fail = (e: any) => setError(e.code ?? 'UNKNOWN');
   useEffect(() => { setEvent(undefined); setData({ entries: [], summary: null }); setMembers([]); setError(''); load().catch(fail); }, [id]);
@@ -66,9 +68,19 @@ export default function EventPage() {
     try { await action(); await load(); } catch (e) { fail(e); }
     setBusy(false);
   }
-  async function inviteMember(email: string, inviteRole: string, position: string, canInviteMembers: boolean) {
+  async function inviteMember(email: string, inviteRole: string, positions: string[], permissions: string[]) {
     setBusy(true); setError('');
-    try { await api(`${base}/members`, 'POST', { email, role: inviteRole, position, canInviteMembers }); await load(); }
+    try { await api(`${base}/members`, 'POST', { email, role: inviteRole, positions, permissions }); await load(); }
+    finally { setBusy(false); }
+  }
+  async function updateMember(memberId: string, permissions: string[], positions: string[]) {
+    setBusy(true);
+    try { await api(`${base}/members/${memberId}`, 'PATCH', { permissions, positions }); await load(); }
+    finally { setBusy(false); }
+  }
+  async function removeMember(memberId: string) {
+    setBusy(true);
+    try { await api(`${base}/members/${memberId}`, 'DELETE'); await load(); }
     finally { setBusy(false); }
   }
   const values = (e: FormEvent<HTMLFormElement>) => { e.preventDefault(); return Object.fromEntries(new FormData(e.currentTarget) as any) as Record<string, string>; };
@@ -136,5 +148,5 @@ export default function EventPage() {
       </div>
     </div>
   );
-  return <EventWorkspace id={id} event={event} events={eventsList} onSelectEvent={nextId => navigate(`/events/${nextId}?tab=ledger`)} enhanced={event.category !== 'birthday'} entries={data.entries} summary={data.summary} members={members} role={role} tab={tab} onTab={setTab} error={error} busy={busy} onExport={exportCsv} onAdd={addEntry} onPay={pay} onCancel={(entry) => { const reason = prompt(t('reason')); if (reason && reason.trim().length >= 3) run(() => api(`${base}/entries/${entry._id}/cancel`, 'POST', { reason: reason.trim() })); }} onInvite={inviteMember} onReceipt={setReceipt} onClose={() => confirm(t('closeAsk')) && run(() => api(`${base}/close`, 'POST'))} />;
+  return <EventWorkspace id={id} event={event} events={eventsList} onSelectEvent={nextId => navigate(`/events/${nextId}?tab=ledger`)} enhanced={event.category !== 'birthday'} entries={data.entries} summary={data.summary} members={members} role={role} tab={tab} onTab={setTab} error={error} busy={busy} onExport={exportCsv} onAdd={addEntry} onPay={pay} onCancel={(entry) => { const reason = prompt(t('reason')); if (reason && reason.trim().length >= 3) run(() => api(`${base}/entries/${entry._id}/cancel`, 'POST', { reason: reason.trim() })); }} onInvite={inviteMember} onUpdateMember={updateMember} onRemoveMember={removeMember} onReceipt={setReceipt} onClose={() => confirm(t('closeAsk')) && run(() => api(`${base}/close`, 'POST'))} />;
 }
