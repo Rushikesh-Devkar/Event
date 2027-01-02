@@ -168,6 +168,7 @@ export default function EventWorkspace({ id, event, events = [], onSelectEvent, 
       </section>
     </div>}
     {vendorEntry&&<div className="event-modal-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)setVendorEntry(undefined);}}><section className="event-detail-modal event-document-modal" role="dialog" aria-modal="true"><header><span className="event-detail-icon"><FileText size={23}/></span><div><h2>{vendorEntry.party}</h2><p>{vendorEntry.category||t('eventUi.expenseEntry')}</p></div><button className="event-icon-button" onClick={()=>setVendorEntry(undefined)} aria-label={t('eventUi.close')}><X size={22}/></button></header><div className="event-doc-content"><p>{t('eventUi.recordedAmount')} <b>{money(vendorEntry.amount)}</b></p>{vendorEntry.payments.map((p,i)=><p key={i}>{date(p.date)} · {t(`mode.${p.mode}`)} · {money(p.amount)}</p>)}</div><footer><button className="event-secondary" onClick={()=>onReceipt(vendorEntry)}><ReceiptText size={16}/>{t('eventUi.printReceipt')}</button><button className="event-secondary" onClick={()=>setVendorEntry(undefined)}>{t('eventUi.close')}</button></footer></section></div>}
+    {tab==='team'&&canManageMembers&&<TeamMemberCards members={members} entries={entries} isAdmin={isAdmin} money={money} date={date} t={t} onEdit={member=>{setInviteError('');setEditingMember(member);setEditingPermissions(member.effectivePermissions??[]);setEditingPositions(member.positions?.length?member.positions:member.position?[member.position]:[]);}} onRemove={async member=>{try{await onRemoveMember(member._id);}catch(e:any){setInviteError(e.code||'UNKNOWN');}}}/>}
     {(enhanced||entryDialog==='expense')&&entryDialog&&<EventEntryDialog kind={entryDialog} event={event} busy={busy} error={error} onClose={()=>setEntryDialog(null)} onSubmit={async e=>{if(await onAdd(e))setEntryDialog(null);}}/>}
     {enhanced&&receiptDesignerOpen&&<ReceiptDesigner event={event} entries={entries} onClose={()=>setReceiptDesignerOpen(false)}/>}
   </div>;
@@ -177,4 +178,41 @@ function approverAction(e: Entry, allowed: boolean, onCancel: (entry: Entry) => 
   if (!allowed) return null;
   if (closed || e.cancelReason) return null;
   return <button aria-label={t('void')} onClick={()=>onCancel(e)}><X size={16}/></button>;
+}
+
+function TeamMemberCards({ members, entries, isAdmin, money, date, t, onEdit, onRemove }: {
+  members: any[];
+  entries: Entry[];
+  isAdmin: boolean;
+  money: (amount: number) => string;
+  date: (value?: string) => string;
+  t: (key: string) => string;
+  onEdit: (member: any) => void;
+  onRemove: (member: any) => Promise<void>;
+}) {
+  return <section className="team-member-cards" aria-label={t('eventUi.membersAndRoles')}>
+    {members.map(member => {
+      const name = String(member.userId?.name || '');
+      const positions: string[] = member.positions?.length ? member.positions : member.position ? [member.position] : [];
+      const isManagerTarget = member.role === 'admin' || positions.some(position => position === 'admin' || position === 'president');
+      const collected = entries.filter(entry => entry.kind === 'income' && entry.party.trim().toLocaleLowerCase() === name.trim().toLocaleLowerCase()).reduce((sum, entry) => sum + paidOf(entry), 0);
+      return <article className="team-member-card" key={member._id}>
+        <div className="team-member-card-heading">
+          <div><h3>{name || '—'}</h3><p>{member.userId?.email || ''}</p></div>
+          <span className="event-status">{t('status.active')}</span>
+        </div>
+        <p className="team-member-positions">{positions.map(position => t(`eventUi.memberPositions.${position}`)).join(', ') || t(`role_.${member.role}`)}</p>
+        <dl><div><dt>{t('eventUi.accessRole')}</dt><dd>{t(`role_.${member.role}`)}</dd></div><div><dt>{t('eventUi.joinedDate')}</dt><dd>{date(member.createdAt)}</dd></div><div><dt>{t('eventUi.totalCollected')}</dt><dd>{money(collected)}</dd></div></dl>
+        <div className="team-member-card-actions">
+          {isManagerTarget && !isAdmin
+            ? <span className="event-role-pill">{t('eventUi.fullAccess')}</span>
+            : <>
+              <button type="button" className="event-secondary" onClick={() => onEdit(member)}><ShieldCheck size={16}/>{t('eventUi.editPermissions')}</button>
+              {(!isManagerTarget || isAdmin) && <button type="button" className="event-danger" onClick={() => { if (window.confirm(t('eventUi.removeMemberConfirm'))) void onRemove(member); }}><Trash2 size={16}/>{t('eventUi.removeMember')}</button>}
+            </>}
+        </div>
+      </article>;
+    })}
+    {members.length === 0 && <p className="event-empty">{t('empty')}</p>}
+  </section>;
 }
