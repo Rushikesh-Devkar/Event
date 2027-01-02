@@ -134,7 +134,7 @@ function AppContent({ user, changeLanguage, onLogout, onAuthDone }: {
           <Route path="/design-frames" element={<DesignFrames />} />
           <Route path="/types/:key" element={<TypePage loggedIn={!!user} />} />
           <Route path="/login" element={user ? <Navigate to={user.isAdmin ? '/admin' : '/overview'} replace /> : <AuthPage key="login" onDone={onAuthDone} onLanguageChange={changeLanguage} />} />
-          <Route path="/register" element={user ? <Navigate to="/" /> : <AuthPage key="register" isRegister onDone={onAuthDone} onLanguageChange={changeLanguage} />} />
+          <Route path="/register" element={user ? <Navigate to={user.isAdmin ? '/admin' : '/overview'} replace /> : <AuthPage key="register" isRegister onDone={onAuthDone} onLanguageChange={changeLanguage} />} />
           <Route path="*" element={<Navigate to="/" />} />
         </Routes>
           </main>

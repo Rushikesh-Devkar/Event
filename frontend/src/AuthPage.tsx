@@ -3,6 +3,15 @@ import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ArrowRight, CheckCircle2, Eye, EyeOff, LockKeyhole, Mail, ReceiptText, ShieldCheck, UserRound, Users, WalletCards } from 'lucide-react';
 import { api } from './api';
+import OtpVerifyView from './OtpVerifyView';
+import { ForgotRequestView, ResetNewPasswordView, ResetStepper } from './ForgotPasswordView';
+import OtpSuccessView from './OtpSuccessView';
+
+type PendingSignup = { name: string; email: string; password: string };
+type AuthView = 'form' | 'register-otp' | 'login-otp' | 'forgot-request' | 'forgot-otp' | 'forgot-new-password' | 'verified';
+
+const MAX_ATTEMPTS = 3;
+const delay = (ms: number) => new Promise(resolve => window.setTimeout(resolve, ms));
 
 export default function AuthPage({ isRegister, onDone, onLanguageChange }: { isRegister?: boolean; onDone: () => Promise<void>; onLanguageChange: (language: string) => Promise<void> }) {
   const { t, i18n } = useTranslation();
@@ -13,26 +22,129 @@ export default function AuthPage({ isRegister, onDone, onLanguageChange }: { isR
   const [showConfirm, setShowConfirm] = useState(false);
   const [remember, setRemember] = useState(true);
   const [acceptTerms, setAcceptTerms] = useState(false);
+  const [pendingSignup, setPendingSignup] = useState<PendingSignup | null>(null);
+  const [loginEmail, setLoginEmail] = useState('');
+  const [resetEmail, setResetEmail] = useState('');
+  const [view, setView] = useState<AuthView>('form');
+  const [attemptsLeft, setAttemptsLeft] = useState(MAX_ATTEMPTS);
+  const [verifiedKind, setVerifiedKind] = useState<'register' | 'login' | 'reset'>('register');
+
+  const isOtpFlow = view !== 'form';
+
+  const resetFlow = () => {
+    setError('');
+    setInfo('');
+    setBusy(false);
+    setAttemptsLeft(MAX_ATTEMPTS);
+    setView('form');
+  };
 
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>;
-    if (!form.email || !form.password || (isRegister && !form.name)) return setError('required');
-    if (!/^\S+@\S+\.\S+$/.test(form.email)) return setError('email');
-    if (isRegister && !/^(?=.*[A-Za-z])(?=.*\d).{8,72}$/.test(form.password)) return setError('weak');
-    if (isRegister && form.confirmPassword !== form.password) return setError('mismatch');
+    const email = (form.email ?? '').trim();
+    const name = (form.name ?? '').trim();
+    const password = form.password ?? '';
+    if (!email || !password || (isRegister && !name)) return setError('required');
+    if (!/^\S+@\S+\.\S+$/.test(email)) return setError('email');
+    if (isRegister && !/^(?=.*[A-Za-z])(?=.*\d).{8,72}$/.test(password)) return setError('weak');
+    if (isRegister && form.confirmPassword !== password) return setError('mismatch');
     if (isRegister && !acceptTerms) return setError('required');
-    setBusy(true); setError(''); setInfo('');
+    setError(''); setInfo('');
+    if (isRegister) {
+      // TODO: Call POST /auth/register/request-otp once backend OTP API is ready
+      setPendingSignup({ name, email, password });
+      setAttemptsLeft(MAX_ATTEMPTS);
+      setView('register-otp');
+      return;
+    }
+    setBusy(true);
     try {
-      await api(isRegister ? '/auth/register' : '/auth/login', 'POST',
-        isRegister
-          ? { name: form.name, email: form.email, password: form.password, acceptTerms: true, language: i18n.language }
-          : { email: form.email, password: form.password });
+      await api('/auth/login', 'POST', { email, password });
       await onDone();
     } catch (err: any) {
       setError(err.code ?? 'UNKNOWN');
       setBusy(false);
     }
+  }
+
+  function startLoginOtp() {
+    const email = loginEmail.trim();
+    if (!email || !/^\S+@\S+\.\S+$/.test(email)) {
+      setError('email');
+      setInfo(t('auth.otp.enterEmailFirst'));
+      return;
+    }
+    setError('');
+    setInfo('');
+    setAttemptsLeft(MAX_ATTEMPTS);
+    // TODO: Call POST /auth/login/request-otp once backend OTP API is ready
+    setView('login-otp');
+  }
+
+  async function verifyRegistrationOtp(code: string) {
+    if (!pendingSignup) return;
+    setBusy(true); setError('');
+    // Frontend demo: entering "000000" previews the Invalid OTP state
+    if (code === '000000') {
+      await delay(500);
+      const next = Math.max(0, attemptsLeft - 1);
+      setAttemptsLeft(next);
+      setBusy(false);
+      return { invalid: true, attemptsLeft: next };
+    }
+    try {
+      // TODO: Replace with POST /auth/register/verify-otp (sending otp: code) once backend OTP API is ready
+      await api('/auth/register', 'POST', {
+        name: pendingSignup.name,
+        email: pendingSignup.email,
+        password: pendingSignup.password,
+        acceptTerms: true,
+        language: i18n.language,
+      });
+      setVerifiedKind('register');
+      setBusy(false);
+      setView('verified');
+    } catch (err: any) {
+      setError(err.code ?? 'UNKNOWN');
+      setBusy(false);
+    }
+  }
+
+  async function verifyLoginOtp(code: string) {
+    setBusy(true); setError('');
+    await delay(650);
+    // TODO: Replace with POST /auth/login/verify-otp once backend OTP API is ready
+    if (code === '000000') {
+      const next = Math.max(0, attemptsLeft - 1);
+      setAttemptsLeft(next);
+      setBusy(false);
+      return { invalid: true, attemptsLeft: next };
+    }
+    setVerifiedKind('login');
+    setBusy(false);
+    setView('verified');
+  }
+
+  async function verifyResetOtp(code: string) {
+    setBusy(true); setError('');
+    await delay(650);
+    // TODO: Replace with POST /auth/forgot-password/verify-otp once backend OTP API is ready
+    if (code === '000000') {
+      const next = Math.max(0, attemptsLeft - 1);
+      setAttemptsLeft(next);
+      setBusy(false);
+      return { invalid: true, attemptsLeft: next };
+    }
+    setBusy(false);
+    setView('forgot-new-password');
+  }
+
+  async function handleResetPassword(_newPassword: string) {
+    await delay(650);
+    // TODO: Replace with POST /auth/forgot-password/reset once backend OTP API is ready
+    setVerifiedKind('reset');
+    setView('verified');
   }
 
   const featureCards = [
@@ -81,17 +193,24 @@ export default function AuthPage({ isRegister, onDone, onLanguageChange }: { isR
       <main className="flex min-h-svh flex-col items-stretch justify-start overflow-y-auto bg-[#f3f6f7] px-0 py-0 sm:px-6 sm:py-4 lg:h-svh lg:min-h-0 lg:items-center lg:justify-center lg:px-8 lg:py-4 xl:px-12">
         <div className="relative z-10 w-full lg:max-w-[470px]">
           {/* Mobile dark hero header */}
-          <section className={`relative text-white lg:hidden ${isRegister ? 'pb-20 pt-4' : 'pb-24 pt-4'}`} style={{ background: 'linear-gradient(135deg,#182428 0%,#152c31 58%,#13393d 100%)' }}>
+          <section className={`relative text-white lg:hidden ${isOtpFlow ? 'pb-20 pt-4' : isRegister ? 'pb-20 pt-4' : 'pb-24 pt-4'}`} style={{ background: 'linear-gradient(135deg,#182428 0%,#152c31 58%,#13393d 100%)' }}>
             <div className="px-5">
               <div className="flex h-12 items-center justify-between gap-3">
                 <img src="/eventkhata-logo-light.svg" alt="EventKhata" className="h-9 w-auto max-w-[140px] shrink-0" />
-                <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-[11px] font-medium text-slate-100">
-                  <span className="size-1.5 rounded-full bg-haldi" />
-                  {t('auth.shortBadge')}
-                </span>
+                {view === 'verified' ? (
+                  <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-500/20 px-3 py-1 text-[11px] font-semibold text-emerald-200">
+                    <CheckCircle2 size={13} />
+                    {t('auth.otp.verifiedBadge')}
+                  </span>
+                ) : (
+                  <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-[11px] font-medium text-slate-100">
+                    <span className="size-1.5 rounded-full bg-haldi" />
+                    {t('auth.shortBadge')}
+                  </span>
+                )}
               </div>
 
-              {isRegister ? (
+              {!isOtpFlow && (isRegister ? (
                 <div className="mt-4 flex items-center justify-between gap-3">
                   <div className="min-w-0 flex-1">
                     <h1 className="text-lg font-bold leading-snug">{t('auth.leftHeading')}</h1>
@@ -109,7 +228,7 @@ export default function AuthPage({ isRegister, onDone, onLanguageChange }: { isR
                     {illustration(true)}
                   </div>
                 </>
-              )}
+              ))}
             </div>
           </section>
 
@@ -121,10 +240,91 @@ export default function AuthPage({ isRegister, onDone, onLanguageChange }: { isR
             </header>
 
             <div className="hidden grid-cols-2 border-b border-slate-200 lg:grid">
-              <Link to="/login" onClick={() => { setError(''); setInfo(''); }} className={`py-2.5 text-center text-sm font-bold transition ${!isRegister ? 'bg-accent text-white' : 'text-slate-600 hover:bg-slate-50'}`}>{t('auth.loginTab')}</Link>
-              <Link to="/register" onClick={() => { setError(''); setInfo(''); }} className={`py-2.5 text-center text-sm font-bold transition ${isRegister ? 'bg-accent text-white' : 'text-slate-600 hover:bg-slate-50'}`}>{t('auth.signupTab')}</Link>
+              <Link to="/login" onClick={resetFlow} className={`py-2.5 text-center text-sm font-bold transition ${!isRegister ? 'bg-accent text-white' : 'text-slate-600 hover:bg-slate-50'}`}>{t('auth.loginTab')}</Link>
+              <Link to="/register" onClick={resetFlow} className={`py-2.5 text-center text-sm font-bold transition ${isRegister ? 'bg-accent text-white' : 'text-slate-600 hover:bg-slate-50'}`}>{t('auth.signupTab')}</Link>
             </div>
 
+            {view === 'register-otp' && pendingSignup ? (
+              <OtpVerifyView
+                mode="register"
+                email={pendingSignup.email}
+                busy={busy}
+                error={error}
+                language={i18n.language}
+                onLanguageChange={onLanguageChange}
+                onVerify={verifyRegistrationOtp}
+                onResend={() => setAttemptsLeft(MAX_ATTEMPTS)}
+                onBack={resetFlow}
+              />
+            ) : view === 'login-otp' ? (
+              <OtpVerifyView
+                mode="login"
+                email={loginEmail}
+                busy={busy}
+                error={error}
+                language={i18n.language}
+                onLanguageChange={onLanguageChange}
+                onVerify={verifyLoginOtp}
+                onResend={() => setAttemptsLeft(MAX_ATTEMPTS)}
+                onBack={resetFlow}
+              />
+            ) : view === 'forgot-request' ? (
+              <ForgotRequestView
+                initialEmail={resetEmail || loginEmail}
+                language={i18n.language}
+                onLanguageChange={onLanguageChange}
+                onSendOtp={async email => {
+                  await delay(400);
+                  // TODO: Call POST /auth/forgot-password/request-otp once backend OTP API is ready
+                  setResetEmail(email);
+                  setAttemptsLeft(MAX_ATTEMPTS);
+                  setView('forgot-otp');
+                }}
+                onBack={resetFlow}
+              />
+            ) : view === 'forgot-otp' ? (
+              <OtpVerifyView
+                mode="reset"
+                email={resetEmail}
+                busy={busy}
+                error={error}
+                language={i18n.language}
+                onLanguageChange={onLanguageChange}
+                onVerify={verifyResetOtp}
+                onResend={() => setAttemptsLeft(MAX_ATTEMPTS)}
+                onEditEmail={() => setView('forgot-request')}
+                onBack={resetFlow}
+                stepIndicator={<ResetStepper step={2} />}
+              />
+            ) : view === 'forgot-new-password' ? (
+              <ResetNewPasswordView
+                language={i18n.language}
+                onLanguageChange={onLanguageChange}
+                onResetPassword={handleResetPassword}
+                onBack={resetFlow}
+              />
+            ) : view === 'verified' ? (
+              <OtpSuccessView
+                title={t(verifiedKind === 'reset' ? 'auth.otp.passwordResetTitle' : 'auth.otp.verifiedTitle')}
+                message={t(
+                  verifiedKind === 'register'
+                    ? 'auth.otp.verifiedRegisterMessage'
+                    : verifiedKind === 'reset'
+                      ? 'auth.otp.passwordResetMessage'
+                      : 'auth.otp.verifiedLoginMessage'
+                )}
+                onContinue={() => {
+                  if (verifiedKind === 'register') {
+                    void onDone().catch((err: any) => {
+                      setError(err?.code ?? 'UNKNOWN');
+                      setView('form');
+                    });
+                  } else {
+                    resetFlow();
+                  }
+                }}
+              />
+            ) : (
             <form noValidate onSubmit={submit} className="px-5 py-5 sm:px-7 sm:py-5 lg:px-8 lg:py-4">
               <div className="mb-4 flex items-start justify-between gap-3">
                 <div className="min-w-0">
@@ -148,7 +348,7 @@ export default function AuthPage({ isRegister, onDone, onLanguageChange }: { isR
                   {t('auth.fullName')}
                   <span className="mt-1.5 flex items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50/70 px-3 transition focus-within:border-accent focus-within:bg-white focus-within:ring-2 focus-within:ring-teal-100">
                     <UserRound size={17} className="shrink-0 text-slate-400" />
-                    <input name="name" type="text" autoComplete="name" className="!border-0 !bg-transparent !px-0 !py-2.5 text-sm focus:outline-none" />
+                    <input name="name" type="text" autoComplete="name" defaultValue={pendingSignup?.name ?? ''} className="!border-0 !bg-transparent !px-0 !py-2.5 text-sm focus:outline-none" />
                   </span>
                 </label>
               )}
@@ -157,7 +357,14 @@ export default function AuthPage({ isRegister, onDone, onLanguageChange }: { isR
                 {t('auth.emailLabel')}
                 <span className="mt-1.5 flex items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50/70 px-3 transition focus-within:border-accent focus-within:bg-white focus-within:ring-2 focus-within:ring-teal-100">
                   <Mail size={17} className="shrink-0 text-slate-400" />
-                  <input name="email" type="email" autoComplete="email" className="!border-0 !bg-transparent !px-0 !py-2.5 text-sm focus:outline-none" />
+                  <input
+                    name="email"
+                    type="email"
+                    autoComplete="email"
+                    defaultValue={isRegister ? (pendingSignup?.email ?? '') : loginEmail}
+                    onChange={e => { if (!isRegister) setLoginEmail(e.target.value); }}
+                    className="!border-0 !bg-transparent !px-0 !py-2.5 text-sm focus:outline-none"
+                  />
                 </span>
                 {isRegister && (
                   <span className="mt-1 block text-[11px] font-normal text-slate-500">{t('auth.emailOtpNote')}</span>
@@ -217,7 +424,12 @@ export default function AuthPage({ isRegister, onDone, onLanguageChange }: { isR
                   </label>
                   <button
                     type="button"
-                    onClick={() => { setError(''); setInfo(t('auth.otpNextStep')); }}
+                    onClick={() => {
+                      setError('');
+                      setInfo('');
+                      setResetEmail(loginEmail.trim());
+                      setView('forgot-request');
+                    }}
                     className="!min-h-0 py-1 font-semibold text-accent hover:underline"
                   >
                     {t('auth.forgotPassword')}
@@ -242,7 +454,7 @@ export default function AuthPage({ isRegister, onDone, onLanguageChange }: { isR
               {!isRegister && (
                 <button
                   type="button"
-                  onClick={() => { setError(''); setInfo(t('auth.otpNextStep')); }}
+                  onClick={startLoginOtp}
                   className="mb-3 flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-accent/60 bg-teal-50/70 text-sm font-bold text-accent transition hover:bg-teal-50"
                 >
                   <ShieldCheck size={17} />
@@ -257,6 +469,7 @@ export default function AuthPage({ isRegister, onDone, onLanguageChange }: { isR
                 </Link>
               </p>
             </form>
+            )}
           </section>
 
           <p className="auth-footer mt-4 hidden text-center text-xs text-slate-500 lg:block">{t('auth.footer')}</p>
